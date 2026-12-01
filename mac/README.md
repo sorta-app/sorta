@@ -29,7 +29,9 @@ NODE_OPTIONS=--experimental-require-module npm run dist
 
 ## Updates
 
-`updater.js` reads the latest release of the repository named in `package.json` (`repository.url`). It downloads `Sorta-mac-<arch>.zip`, checks it against the release's `SHA256SUMS.txt`, unpacks it and checks the bundle id, the version and the code signature. After Sorta quits, a small script swaps the new app in place and puts the old one back if that fails. Electron's usual macOS updater (Squirrel.Mac) needs a Developer ID signature, which these builds don't have. Personal builds only report new versions.
+`updater.js` reads the latest (non-pre-release) release of the repository named in `package.json` (`repository.url`). It downloads `Sorta-mac-<arch>.zip`, checks it against the release's `SHA256SUMS.txt`, unpacks it and checks the bundle id, the version and the code signature. When `sortaUpdates.certSha1` in `package.json` names a signing certificate, it also requires the update to be signed with exactly that certificate. After Sorta quits, a small script swaps the new app in place (keeping the old one next to it until the swap succeeds, and putting it back if it fails) and writes the outcome to `update-result.json`, which the next start shows. Nothing is installed while macOS shuts down. Electron's usual macOS updater (Squirrel.Mac) needs a Developer ID signature, which these builds don't have. Personal builds only report new versions.
+
+The packaged app turns off the Electron fuses that would let another program run code as Sorta (RunAsNode, NODE_OPTIONS, `--inspect`) and only loads its own `app.asar`, checked against the hash in Info.plist. `SORTA_SELFTEST`, reload and DevTools work only when running from source.
 
 ## Trying it without touching real files
 

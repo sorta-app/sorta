@@ -91,7 +91,7 @@ function claudeModel(req) {
 async function anthropicCall(req, signal) {
   const key = await getKey("anthropic");
   if (!key) throw fail("no_provider", "Add your Anthropic API key in Settings → AI provider.");
-  const client = new Anthropic({ apiKey: key, maxRetries: 2, timeout: 5 * 60 * 1000 });
+  const client = new Anthropic({ apiKey: key, maxRetries: 1, timeout: 5 * 60 * 1000 });
   const model = claudeModel(req);
   const msgs = turns(req);
   const imgs = (req.images || []).map((im) => ({ type: "image", source: { type: "base64", media_type: im.type, data: im.data } }));
@@ -112,6 +112,7 @@ async function anthropicCall(req, signal) {
     if (e instanceof Anthropic.NotFoundError) throw fail("model_not_found", model + " isn't available to this API key. Pick another model in Settings → Claude.");
     if (e instanceof Anthropic.RateLimitError) throw fail("rate_limited", "Anthropic's rate limit for this key was reached. Sorta will try again later.");
     if (e instanceof Anthropic.BadRequestError) throw fail("bad_request", "Anthropic refused the request: " + e.message);
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw fail("timeout", "Anthropic took too long to answer. Try again, or pick a faster model in Settings → Claude.");
     if (e instanceof Anthropic.APIConnectionError) throw fail("offline", "Sorta couldn't reach Anthropic. Check the internet connection.");
     if (e instanceof Anthropic.APIError) throw fail("api_error", "Anthropic answered with an error (" + (e.status || "?") + "): " + e.message);
     throw e;
@@ -144,6 +145,7 @@ async function openaiCall(req, signal) {
     });
   } catch (e) {
     if (signal.aborted) throw fail("cancelled", "Stopped.");
+    if (e && e.name === "TimeoutError") throw fail("timeout", "The server took more than 5 minutes to answer.");
     throw fail("offline", "Sorta couldn't reach " + base + ". " + (/localhost|127\.0\.0\.1/.test(base) ? "Is the server running?" : "Check the address and the internet connection."));
   }
   const body = await r.text();

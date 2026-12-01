@@ -175,7 +175,10 @@ section { padding-block: 72px; }
 .sentence .chip { background: var(--chip); color: var(--ink); padding: 2px 7px; border-radius: 6px; font-weight: 500; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 /* screens gallery */
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.gal-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.pause { flex: none; font: 500 13px var(--f-body); color: var(--ink-2); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 7px 14px; cursor: pointer; }
+.pause:hover { color: var(--ink); }
 .tabs button { font: 500 14px var(--f-body); color: var(--ink-2); background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .tabs button:hover { color: var(--ink); background: var(--panel); }
 .tabs button[aria-selected="true"] { color: var(--ink); background: var(--panel); border-color: var(--line); box-shadow: var(--shadow-1); }
@@ -300,7 +303,7 @@ footer a { color: var(--ink-2); }
           <a class="btn primary dl-arm" href="https://github.com/DynamicAdsAmateur/sorta/releases/latest/download/Sorta-mac-arm64.dmg"><svg class="apple"><use href="#apple"/></svg><span>Download for Mac<small>Apple Silicon (M1 and later)</small></span></a>
           <a class="btn dl-x64" href="https://github.com/DynamicAdsAmateur/sorta/releases/latest/download/Sorta-mac-x64.dmg"><span>Intel Mac</span></a>
         </div>
-        <p class="meta"><span class="ver">Free</span> · macOS 12 or later · <a href="https://github.com/DynamicAdsAmateur/sorta">Source on GitHub</a></p>
+        <p class="meta"><span class="ver">Free</span> · macOS 13 or later · <a href="https://github.com/DynamicAdsAmateur/sorta">Source on GitHub</a></p>
       </div>
       <div class="scene" aria-hidden="true">
         <div class="drop"><i></i>~/Downloads</div>
@@ -335,7 +338,7 @@ footer a { color: var(--ink-2); }
       </div>
       <div class="demo rise">
         <div>
-          <div class="composer" aria-live="polite">
+          <div class="composer">
             <div class="for">New rule for <span>Downloads · ~/Downloads</span></div>
             <div class="typed" id="typed">If a .zip has an .aep or .aepx file inside, move it to ae_templates</div>
             <div class="row">
@@ -369,10 +372,10 @@ footer a { color: var(--ink-2); }
         <h2>Everything it does, in plain view.</h2>
         <p>Every rule reads as a sentence. Every move is listed with an Undo. Files that need Claude wait until you say so.</p>
       </div>
-      <div class="tabs rise" role="tablist" aria-label="Screens"></div>
+      <div class="gal-head rise"><div class="tabs" role="tablist" aria-label="Screens"></div><button class="pause" id="galPause" type="button" hidden>Pause</button></div>
       <div class="window rise">
         <div class="bar"><i></i><i></i><i></i><span>Sorta</span></div>
-        <div class="shot" id="gallery"></div>
+        <div class="shot" id="gallery" role="tabpanel"><img class="on" src="img/rules.png" alt="Sorta's Rules view" width="2560" height="1536"></div>
       </div>
       <p class="caption" id="caption"></p>
     </div>
@@ -421,7 +424,7 @@ footer a { color: var(--ink-2); }
           <li><span><b>Move files out of the folder it watches.</b> Only into its subfolders, or to the Trash. It never deletes anything for good.</span></li>
           <li><span><b>Touch half-finished downloads.</b> <code>.crdownload</code>, <code>.part</code> and hidden files are left alone.</span></li>
           <li><span><b>Send files anywhere without a reason.</b> A file goes to the AI only when a rule asks a question about it, and only after you press Ask, unless you turn on automatic checks.</span></li>
-          <li><span><b>Keep your keys in plain text.</b> API keys are encrypted with the macOS Keychain and stay on your Mac.</span></li>
+          <li><span><b>Send your keys anywhere.</b> AI provider keys are encrypted with the macOS Keychain. The Groq dictation key sits in a file only your account can read. All of them stay on your Mac.</span></li>
         </ul>
       </div>
       <div class="card rise" style="--d:.08s">
@@ -447,7 +450,7 @@ footer a { color: var(--ink-2); }
           <div class="a">
             <p>Sorta isn't notarized by Apple yet, so macOS asks once. To open it:</p>
             <ol><li>Drag Sorta from the disk image to Applications and open it. Choose Done when macOS warns you.</li><li>Open System Settings → Privacy &amp; Security and scroll down.</li><li>Next to “Sorta was blocked”, choose Open Anyway and confirm.</li></ol>
-            <p>After that it opens like any other app, and updates install without asking again.</p>
+            <p>After that it opens like any other app. Updates don't trigger this warning again.</p>
           </div>
         </details>
         <details class="rise">
@@ -464,7 +467,7 @@ footer a { color: var(--ink-2); }
         </details>
         <details class="rise">
           <summary>How do updates work?</summary>
-          <div class="a"><p>Sorta checks the GitHub releases a few times a day, downloads a new version, checks it against the release's SHA-256 checksum and its code signature, and puts it in place when you quit. Turn off “Update automatically” in Settings to check and install by hand.</p></div>
+          <div class="a"><p>Sorta checks the GitHub releases a few times a day, downloads a new version, checks it against the release's SHA-256 checksum and its code signature, and puts it in place when you quit. Turn off “Update automatically” in Settings to check and install by hand. After an update, macOS may ask once more for access to your folders.</p></div>
         </details>
       </div>
     </div>
@@ -474,7 +477,7 @@ footer a { color: var(--ink-2); }
     <div class="wrap">
       <img class="icon" src="icon.png" alt="" width="112" height="112">
       <h2>Let your Downloads sort themselves.</h2>
-      <p>Free for macOS 12 or later. <span class="ver2"></span></p>
+      <p>Free for macOS 13 Ventura or later. <span class="ver2"></span></p>
       <div class="cta">
         <a class="btn primary dl-arm" href="https://github.com/DynamicAdsAmateur/sorta/releases/latest/download/Sorta-mac-arm64.dmg"><svg class="apple"><use href="#apple"/></svg><span>Download for Apple Silicon</span></a>
         <a class="btn dl-x64" href="https://github.com/DynamicAdsAmateur/sorta/releases/latest/download/Sorta-mac-x64.dmg"><span>Download for Intel</span></a>
@@ -580,7 +583,8 @@ footer a { color: var(--ink-2); }
     ["settings", "Settings", "Pick the AI provider and models. Keys stay in the Keychain."],
     ["rules-dark", "Dark mode", "Follows your Mac's appearance."],
   ];
-  const gal = $("#gallery"), tabs = document.querySelector(".tabs"), cap = $("#caption");
+  const gal = $("#gallery"), tabs = document.querySelector(".tabs"), cap = $("#caption"), pauseBtn = $("#galPause");
+  gal.replaceChildren(); // the picture in the page is for browsers without scripts
   const imgs = SHOTS.map(([f, , alt], i) => {
     const img = new Image(2560, 1536); img.src = "img/" + f + ".png"; img.alt = alt; img.loading = i ? "lazy" : "eager"; img.decoding = "async";
     gal.append(img); return img;
@@ -588,7 +592,7 @@ footer a { color: var(--ink-2); }
   let cur = 0, galTimer = null;
   const tabBtns = SHOTS.map(([, label], i) => {
     const b = document.createElement("button");
-    b.type = "button"; b.setAttribute("role", "tab"); b.textContent = label; b.id = "tab-" + i;
+    b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "gallery"); b.textContent = label; b.id = "tab-" + i;
     b.addEventListener("click", () => { pick(i); stopAuto(); });
     tabs.append(b); return b;
   });
@@ -599,7 +603,8 @@ footer a { color: var(--ink-2); }
     gal.setAttribute("aria-labelledby", "tab-" + i);
     cap.textContent = SHOTS[i][2];
   }
-  const stopAuto = () => { clearInterval(galTimer); galTimer = null; };
+  const startAuto = () => { if (reduce || galTimer) return; galTimer = setInterval(() => pick((cur + 1) % SHOTS.length), 5000); pauseBtn.textContent = "Pause"; };
+  const stopAuto = () => { clearInterval(galTimer); galTimer = null; pauseBtn.textContent = "Play"; };
   tabs.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const n = (cur + (e.key === "ArrowRight" ? 1 : -1) + SHOTS.length) % SHOTS.length;
@@ -607,8 +612,12 @@ footer a { color: var(--ink-2); }
   });
   pick(0);
   if (!reduce) {
-    galTimer = setInterval(() => pick((cur + 1) % SHOTS.length), 5000);
+    pauseBtn.hidden = false;
+    pauseBtn.addEventListener("click", () => (galTimer ? stopAuto() : startAuto()));
+    // the slideshow stops while someone looks at it or moves through it with the keyboard
     gal.addEventListener("mouseenter", stopAuto);
+    tabs.addEventListener("focusin", stopAuto);
+    startAuto();
   }
 
   /* ---- the newest version, straight from GitHub (the page works without it) */

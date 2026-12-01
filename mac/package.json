@@ -49,6 +49,13 @@
     },
     "dmg": {
       "title": "Sorta ${version}"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
     }
   },
   "devDependencies": {
@@ -63,5 +70,8 @@
     "type": "git",
     "url": "https://github.com/DynamicAdsAmateur/sorta.git"
   },
-  "homepage": "https://dynamicadsamateur.github.io/sorta/"
+  "homepage": "https://dynamicadsamateur.github.io/sorta/",
+  "sortaUpdates": {
+    "certSha1": ""
+  }
 }

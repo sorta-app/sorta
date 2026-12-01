@@ -251,10 +251,10 @@ function createWindow(show) {
   // closing the window keeps Sorta sorting in the menu bar; Quit stops it
   win.on("close", (e) => { if (!quitting) { e.preventDefault(); win.hide(); } });
   win.on("closed", () => { win = null; });
-  if (process.env.SORTA_SELFTEST) selfTest(process.env.SORTA_SELFTEST);
+  if (process.env.SORTA_SELFTEST && !app.isPackaged) selfTest(process.env.SORTA_SELFTEST);
 }
 
-/* Development only: SORTA_SELFTEST=<dir> runs the steps in <dir>/steps.json (JavaScript run in
+/* Development only (never in the installed app): SORTA_SELFTEST=<dir> runs the steps in <dir>/steps.json (JavaScript run in
    the page, each awaited), saves a screenshot after each and the results in <dir>/result.json,
    then quits. Run it with HOME pointed at a scratch folder so no real files are touched. */
 function selfTest(dir) {
@@ -282,7 +282,7 @@ function appMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: "Sorta", submenu: [{ role: "about" }, updates, { type: "separator" }, settings, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { label: "Quit Sorta", accelerator: "Cmd+Q", click: () => { quitting = true; app.quit(); } }] },
     { role: "editMenu" },
-    { label: "View", submenu: [{ role: "reload" }, { role: "toggleDevTools", visible: !app.isPackaged }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] },
+    { label: "View", submenu: [...(app.isPackaged ? [] : [{ role: "reload" }, { role: "toggleDevTools" }, { type: "separator" }]), { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] },
     { role: "windowMenu" },
   ]));
 }
@@ -302,7 +302,7 @@ app.whenReady().then(async () => {
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === "media" || perm === "notifications" || perm === "clipboard-sanitized-write");
   const atLogin = app.getLoginItemSettings().wasOpenedAtLogin;
   createWindow(!atLogin);
-  if (REPO) updater.setup({ app, dataDir: DATA, repo: REPO, personal: !!FLAVOR.personal, emit: (st) => send("update", st) }).catch((e) => console.error("Updates: " + e.message));
+  if (REPO) updater.setup({ app, dataDir: DATA, repo: REPO, personal: !!FLAVOR.personal, certSha1: (require("./package.json").sortaUpdates || {}).certSha1, emit: (st) => send("update", st) }).catch((e) => console.error("Updates: " + e.message));
 });
 app.on("activate", () => showWindow());
 app.on("before-quit", () => {

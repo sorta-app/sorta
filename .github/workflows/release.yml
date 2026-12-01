@@ -1,25 +1,30 @@
 name: Release
 
 # A tag like v1.2.0 builds the Mac app for Apple Silicon and Intel and publishes a GitHub release
-# with the DMGs (for people), the zips (for the app's updater) and SHA256SUMS.txt (which the
-# updater checks every download against). Run it by hand to build without publishing.
+# with the DMGs (for people), the zips (for the app's updater) and SHA256SUMS.txt (which the updater
+# checks every download against). A tag with a "-" (v1.3.0-rc.1) becomes a pre-release, which the
+# updater and the website skip. Run it by hand to build without publishing.
+#
+# The build job can't write to the repository (read-only token, not kept in git), so nothing that
+# npm installs can publish a release. Only the publish job, which installs nothing, can.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  mac:
+  build:
     runs-on: macos-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -39,36 +44,75 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npm run dist
-      - name: Check the signatures and versions
+      - name: Check what people and the updater will get
         working-directory: mac/release
         run: |
-          for a in mac-arm64 mac; do
-            codesign --verify --deep --strict "$a/Sorta.app"
-            plutil -extract CFBundleShortVersionString raw "$a/Sorta.app/Contents/Info.plist"
+          set -e
+          want=$(node -p 'require("../package.json").version')
+          for arch in arm64 x64; do
+            dir=$(mktemp -d)
+            ditto -x -k "Sorta-mac-$arch.zip" "$dir"          # the same unpacking the updater does
+            app="$dir/Sorta.app"
+            test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "app.sorta.mac"
+            test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$want"
+            codesign --verify --deep --strict "$app"
+            npx --no-install asar extract-file "$app/Contents/Resources/app.asar" build-config.json
+            grep -q '"personal":false' build-config.json || { echo "::error::$arch build isn't the public one"; exit 1; }
+            rm build-config.json
+            npx --no-install @electron/fuses read --app "$app" > fuses.txt
+            cat fuses.txt
+            grep -q "RunAsNode is Disabled" fuses.txt || { echo "::error::RunAsNode is still on"; exit 1; }
+            grep -q "OnlyLoadAppFromAsar is Enabled" fuses.txt || { echo "::error::OnlyLoadAppFromAsar is off"; exit 1; }
+            rm fuses.txt
+            echo "Sorta-mac-$arch.zip: version $want, public, signed, fuses set"
           done
       - name: Checksums
         working-directory: mac/release
         run: |
           shasum -a 256 Sorta-mac-arm64.dmg Sorta-mac-x64.dmg Sorta-mac-arm64.zip Sorta-mac-x64.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - name: Keep the build (manual runs)
-        if: "!startsWith(github.ref, 'refs/tags/v')"
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: sorta-mac
           path: |
-            mac/release/Sorta-mac-*.dmg
-            mac/release/Sorta-mac-*.zip
+            mac/release/Sorta-mac-arm64.dmg
+            mac/release/Sorta-mac-x64.dmg
+            mac/release/Sorta-mac-arm64.zip
+            mac/release/Sorta-mac-x64.zip
             mac/release/SHA256SUMS.txt
           retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sorta-mac
+          path: out
+      - name: Check the checksums once more
+        working-directory: out
+        run: sha256sum -c SHA256SUMS.txt
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: out
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          set -e
           tag="$GITHUB_REF_NAME"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Sorta ${tag#v}" --generate-notes --verify-tag
-          gh release upload "$tag" --clobber \
-            mac/release/Sorta-mac-arm64.dmg mac/release/Sorta-mac-x64.dmg \
-            mac/release/Sorta-mac-arm64.zip mac/release/Sorta-mac-x64.zip \
-            mac/release/SHA256SUMS.txt
+          files="Sorta-mac-arm64.dmg Sorta-mac-x64.dmg Sorta-mac-arm64.zip Sorta-mac-x64.zip SHA256SUMS.txt"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # a re-run: replace the files of the existing release
+            gh release upload "$tag" --clobber $files
+          else
+            # a draft first, so the release only becomes "latest" once every file is there
+            pre=""; case "$tag" in *-*) pre="--prerelease" ;; esac
+            gh release create "$tag" --draft --title "Sorta ${tag#v}" --generate-notes --verify-tag $pre
+            gh release upload "$tag" $files
+            gh release edit "$tag" --draft=false
+          fi

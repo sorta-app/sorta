@@ -164,7 +164,7 @@
     const c = t.indexOf("["), d = t.lastIndexOf("]");
     if (c >= 0 && d > c) tries.push(t.slice(c, d + 1));
     for (const s of tries) { try { return JSON.parse(s); } catch {} }
-    throw Object.assign(new Error("The answer wasn't valid JSON."), { code: "bad_json", text: t.slice(0, 500) });
+    throw Object.assign(new Error("The answer wasn't valid JSON."), { code: "invalid_json", text: t.slice(0, 500) });
   }
   sample.json = async (input, opts) => parseJson((await sample(input, opts)).text);
   sample.limits = async () => ({ inputBytes: 4 * 1048576, images: { maxCount: 4, maxBytes: 5 * 1048576, mediaTypes: IMAGE_TYPES }, modelTiers: ["quick", "default", "complex"] });

@@ -17,7 +17,7 @@ Sorta watches the folders you choose and moves each new file into the right subf
 | Apple Silicon (M1 and later) | [Sorta-mac-arm64.dmg](https://github.com/DynamicAdsAmateur/sorta/releases/latest/download/Sorta-mac-arm64.dmg) |
 | Intel | [Sorta-mac-x64.dmg](https://github.com/DynamicAdsAmateur/sorta/releases/latest/download/Sorta-mac-x64.dmg) |
 
-macOS 12 or later. Sorta isn't notarized by Apple yet. The first time, macOS says it can't verify the app: open System Settings → Privacy & Security and choose **Open Anyway** next to Sorta. After that Sorta updates itself from this repository's releases (Settings → Updates).
+macOS 13 or later. Sorta isn't notarized by Apple yet. The first time, macOS says it can't verify the app: open System Settings → Privacy & Security and choose **Open Anyway** next to Sorta. After that Sorta updates itself from this repository's releases (Settings → Updates).
 
 ## What a rule can check
 
@@ -35,7 +35,7 @@ Plain checks need no AI. For drafting rules from words and for "decides" questio
 - **Anthropic API** with your own key: Claude Haiku, Sonnet, Opus or Fable.
 - **OpenAI-compatible**: OpenRouter, or a local model with Ollama or LM Studio.
 
-Keys are encrypted with the macOS Keychain and stay on the Mac. Dictation uses Groq's Whisper with your own Groq key.
+Keys are encrypted with the macOS Keychain and stay on the Mac. Dictation uses Groq's Whisper with your own Groq key, kept in a file only your account can read.
 
 ## Building
 
@@ -53,7 +53,7 @@ With Node 20, the Electron tools need `NODE_OPTIONS=--experimental-require-modul
 
 ## Releases
 
-Push a tag such as `v1.1.0`. [The release workflow](.github/workflows/release.yml) builds both chips on macOS, signs them ad-hoc, and publishes the DMGs, the zips the updater uses and `SHA256SUMS.txt`. The app's updater ([mac/updater.js](mac/updater.js)) checks every download against that file and the app's code signature before it swaps the new version in.
+Push a tag such as `v1.1.0` (a tag with a `-`, like `v1.2.0-rc.1`, becomes a pre-release that the updater and the website skip). [The release workflow](.github/workflows/release.yml) builds both chips in a job that can't write to the repository, unpacks and checks what it built (version, signature, public build, Electron fuses), and a separate job publishes the release as a draft first, then makes it public once every file is up. The app's updater ([mac/updater.js](mac/updater.js)) checks every download against `SHA256SUMS.txt` and the app's code signature before it swaps the new version in, and puts the old one back if the swap fails.
 
 ## Layout
 

@@ -1067,8 +1067,8 @@ Example. "If a .zip has an .aep or .aepx inside, move it to ./ae_templates" ->
     try {
       let b64 = "", type = "image/png";
       const direct = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
-      if (direct[F.ext] && F.size < 5 * 1048576) { b64 = await S.io.readBase64(F.path); type = direct[F.ext]; }
-      else if ((F.ext === "pdf" || F.ext === "heic" || F.ext === "heif" || F.ext === "tif" || F.ext === "tiff") && F.size < 60 * 1048576) b64 = await S.io.previewPng(F.path);
+      if (direct[F.ext] && F.size < 1048576) { b64 = await S.io.readBase64(F.path); type = direct[F.ext]; }
+      else if ((direct[F.ext] || ["pdf", "heic", "heif", "tif", "tiff"].includes(F.ext)) && F.size < 60 * 1048576) b64 = await S.io.previewPng(F.path);
       if (!b64) return null;
       const bin = atob(b64); const u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -2412,7 +2412,7 @@ Reply with only JSON: {"summaries":[{"rule":1,"text":"the line"}]}`;
         const again = h("button", { class: "btn small ghost", type: "button", onclick: () => renderSettings() }, "Check again");
         st.replaceChildren(
           h("p", null, h("b", null, s.loggedIn ? "Ready. " : "Not signed in yet. "), `Claude Code ${s.version || ""} is at `, h("code", null, s.path), s.loggedIn ? ` and signed in${s.authMethod === "claude.ai" ? " with a Claude plan" : ""}.` : "."),
-          s.loggedIn ? null : h("div", { class: "row" }, signIn, again));
+          ...(s.loggedIn ? [] : [h("div", { class: "row" }, signIn, again)])); // replaceChildren() would print a null
       }).catch((e) => st.replaceChildren(h("p", null, e.message)));
       body = [st, h("p", null, "Sorta runs your own Claude Code with no tools and without your settings, plugins, hooks or CLAUDE.md files, and sends it only Sorta's question. This choice is only in your personal build of Sorta.")];
     } else if (cfg.provider === "anthropic") {
@@ -2473,7 +2473,8 @@ Reply with only JSON: {"summaries":[{"rule":1,"text":"the line"}]}`;
       if (!["checking", "downloading"].includes(u.status)) actions.push(act("Check now", () => U.check()));
       const autoSw = h("button", { class: "switch", type: "button", role: "switch", "aria-checked": String(!!u.auto), "aria-label": "Update automatically", disabled: !!u.personal });
       autoSw.addEventListener("click", async () => { try { S.update = await U.setAuto(!u.auto); } catch (e) { toast(e.message, { err: true }); } paint(); });
-      card.replaceChildren(
+      // replaceChildren() would print a null as "null"; the parts that aren't shown are left out
+      card.replaceChildren(...[
         h("h2", null, "Updates"),
         h("div", { class: "set-line" },
           h("span", null, `Sorta ${u.current || ""}`, h("small", { class: "sub-note" + (u.status === "error" ? " err" : "") }, line)),
@@ -2485,7 +2486,7 @@ Reply with only JSON: {"summaries":[{"rule":1,"text":"the line"}]}`;
             ? "This is a personal build: it only tells you about new versions. Build them with npm run dist:personal."
             : "Sorta checks GitHub a few times a day, downloads a new version in the background and puts it in place when you quit or restart Sorta. Off: it only checks when you press Check now.")),
           autoSw),
-        !u.personal && !u.canInstall && u.why ? h("p", { class: "sub-note" }, u.why) : null);
+        !u.personal && !u.canInstall && u.why ? h("p", { class: "sub-note" }, u.why) : null].filter(Boolean));
     };
     paint();
     paintUpdates = () => { if (card.isConnected) paint(); };
