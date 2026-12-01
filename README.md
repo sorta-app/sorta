@@ -1,12 +1,12 @@
-<p align="center"><img src="site/icon.png" width="96" height="96" alt=""></p>
+<p align="center"><img src="https://sorta-app.github.io/icon.png" width="96" height="96" alt=""></p>
 
 <h1 align="center">Sorta</h1>
 
 <p align="center">Your Downloads, sorted by rules you write in plain words.<br>
-<a href="https://dynamicadsamateur.github.io/sorta/">Website</a> ·
-<a href="https://github.com/DynamicAdsAmateur/sorta/releases/latest">Download</a></p>
+<a href="https://sorta-app.github.io/">Website</a> ·
+<a href="https://github.com/sorta-app/sorta/releases/latest">Download</a></p>
 
-<p align="center"><img src="site/img/rules.png" alt="Sorta's Rules view" width="860"></p>
+<p align="center"><img src="https://sorta-app.github.io/img/rules.png" alt="Sorta's Rules view" width="860"></p>
 
 Sorta watches the folders you choose and moves each new file into the right subfolder: product feeds, invoices, screenshots, After Effects packs. Exact checks (names, types, what's inside a file, the site it came from) run on their own. When a rule needs judgment, an AI model reads the file.
 
@@ -14,8 +14,8 @@ Sorta watches the folders you choose and moves each new file into the right subf
 
 | Mac | File |
 |---|---|
-| Apple Silicon (M1 and later) | [Sorta-mac-arm64.dmg](https://github.com/DynamicAdsAmateur/sorta/releases/latest/download/Sorta-mac-arm64.dmg) |
-| Intel | [Sorta-mac-x64.dmg](https://github.com/DynamicAdsAmateur/sorta/releases/latest/download/Sorta-mac-x64.dmg) |
+| Apple Silicon (M1 and later) | [Sorta-mac-arm64.dmg](https://github.com/sorta-app/sorta/releases/latest/download/Sorta-mac-arm64.dmg) |
+| Intel | [Sorta-mac-x64.dmg](https://github.com/sorta-app/sorta/releases/latest/download/Sorta-mac-x64.dmg) |
 
 macOS 13 or later. Sorta isn't notarized by Apple yet. The first time, macOS says it can't verify the app: open System Settings → Privacy & Security and choose **Open Anyway** next to Sorta. After that Sorta updates itself from this repository's releases (Settings → Updates).
 
@@ -61,9 +61,10 @@ Push a tag such as `v1.1.0` (a tag with a `-`, like `v1.2.0-rc.1`, becomes a pre
 |---|---|
 | `src/` | The app itself: `engine.js` (rules), `io.js` (files), `app.js` (interface), `styles.css`, `index.html` |
 | `mac/` | The Electron shell: `main.js`, `preload.js`, `host.js` (the bridge the page talks to), `llm.js` (AI providers), `updater.js` |
-| `site/` | The website, published to GitHub Pages |
 | `test/` | Engine tests |
 | `tools/` | Icon preview and website screenshots |
+
+The website is in its own repository, [sorta-app.github.io](https://github.com/sorta-app/sorta-app.github.io), so GitHub Pages serves it at https://sorta-app.github.io.
 
 The same `src/` also runs as a Claude artifact; `mac/host.js` gives it the same `window.claude.use("desktop" | "sample")` interface in the Mac app.
 

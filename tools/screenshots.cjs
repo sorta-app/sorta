@@ -1,12 +1,14 @@
-// Screenshots for the website: npm --prefix mac run shots (runs this with Electron).
+// Screenshots for the website (repository sorta-app/sorta-app.github.io):
+//   npm --prefix mac run shots -- <website folder>/img
 // Opens the demo page (dist/preview.html, example files, nothing on disk is touched) in a hidden
-// window, walks through the views and saves site/img/<name>.png at Retina size.
+// window, walks through the views and saves <name>.png at Retina size in the folder it's given.
 const { app, BrowserWindow, nativeTheme } = require("electron");
 const { writeFileSync, mkdirSync } = require("node:fs");
 const { join } = require("node:path");
 
 const root = join(__dirname, "..");
-const out = join(root, "site", "img");
+const out = process.argv[2] ? require("node:path").resolve(process.argv[2]) : "";
+if (!out) { console.error("Usage: npm --prefix mac run shots -- <website folder>/img"); process.exit(2); }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const SUMMARIES = {
   "Product feeds": "Google, Meta, TikTok and Yandex product feeds → feeds",
@@ -37,7 +39,7 @@ async function shoot(theme, shots) {
       const ds = document.querySelector("#drawer .dr-sum"), dn = document.querySelector("#drawer .dr-head input")?.value; if (ds && SUMS[dn]) ds.value = SUMS[dn];`);
     await wait(150);
     writeFileSync(join(out, name + ".png"), (await win.webContents.capturePage()).toPNG());
-    console.log("site/img/" + name + ".png");
+    console.log(join(out, name + ".png"));
   }
   win.destroy();
 }

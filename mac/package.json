@@ -69,9 +69,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/DynamicAdsAmateur/sorta.git"
+    "url": "https://github.com/sorta-app/sorta.git"
   },
-  "homepage": "https://dynamicadsamateur.github.io/sorta/",
+  "homepage": "https://sorta-app.github.io/",
   "sortaUpdates": {
     "certSha1": "DEE3B5F98B703EB04FCF2537C52CC06F2B274BAD"
   }
