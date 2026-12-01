@@ -1,0 +1,130 @@
+<title>Sorta</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "notifications", "menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/*INLINE:styles.css*/
+</style>
+
+<div class="app" id="app">
+  <aside class="rail">
+    <div class="rail-top drag">
+      <div class="brand"><canvas id="brandMark" width="48" height="48" aria-hidden="true"></canvas><span>Sorta</span></div>
+    </div>
+    <section class="rail-sec" aria-labelledby="watchingLbl">
+      <h2 class="eyebrow" id="watchingLbl">Watching</h2>
+      <ul class="folders" id="folderList"></ul>
+      <button class="rail-add" id="addFolderBtn" type="button">+ Watch another folder</button>
+    </section>
+    <nav class="views" id="views" aria-label="Views">
+      <button class="view-btn is-on" type="button" data-view="rules">Rules <span class="count" id="cRules"></span></button>
+      <button class="view-btn" type="button" data-view="waiting"><span>Waiting for <span class="ai-name">Claude</span></span> <span class="count amber" id="cWaiting"></span></button>
+      <button class="view-btn" type="button" data-view="activity">Activity <span class="count" id="cActivity"></span></button>
+      <button class="view-btn" type="button" data-view="report">Folder report</button>
+      <button class="view-btn" type="button" data-view="settings">Settings <span class="count" id="cSettings"></span></button>
+    </nav>
+    <div class="rail-foot">
+      <button class="pause" id="pauseBtn" type="button"></button>
+      <p class="status" id="status" aria-live="polite"></p>
+    </div>
+  </aside>
+
+  <main class="bench">
+    <header class="bench-top drag">
+      <h1 id="viewTitle">Rules</h1>
+      <span class="sub" id="viewSub"></span>
+    </header>
+    <div class="bench-scroll" id="benchScroll">
+      <section class="view" id="view-rules" aria-labelledby="viewTitle">
+        <div class="banner" id="demoBanner" hidden></div>
+
+        <div class="composer" id="composer">
+          <div class="composer-head">
+            <label for="composerFolder">New rule for</label>
+            <select class="field" id="composerFolder"></select>
+            <span class="legend" aria-hidden="true"><span><i class="l-exact"></i>Name &amp; type</span><span><i class="l-look"></i>Reads contents</span><span><i class="l-ai"></i><span class="ai-name">Claude</span> decides</span></span>
+          </div>
+          <div class="prompt-wrap">
+            <label class="vh" for="prompt">Describe the rule</label>
+            <textarea class="prompt" id="prompt" rows="3" placeholder="If a .zip has an .aep or .aepx file inside, move it to ./ae_templates"></textarea>
+          </div>
+          <div class="composer-actions">
+            <button class="mic" id="micBtn" type="button" aria-label="Dictate with Groq">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              <canvas class="wave" id="micWave" width="128" height="40" aria-hidden="true"></canvas>
+              <span class="t" id="micTime">0:00</span>
+            </button>
+            <button class="btn ghost" id="helperBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M4 12h6M4 17h8"/><circle cx="17" cy="14" r="3.2"/><path d="m19.4 16.4 2.1 2.1"/></svg>
+              Help me target files
+            </button>
+            <button class="btn ghost" id="manualBtn" type="button">Build by hand</button>
+            <span class="spacer"></span>
+            <kbd id="draftKbd">⌘ ↵</kbd>
+            <button class="btn primary" id="draftBtn" type="button">Draft rule</button>
+          </div>
+          <p class="composer-note" id="composerNote" hidden></p>
+        </div>
+
+        <div class="presets" id="presets"><span class="eyebrow">Start from</span></div>
+
+        <div class="rack-head"><h2>Rules</h2><p>Run top to bottom. A file goes to the first rule it fits.</p>
+          <span class="rack-tools"><button class="btn small ghost" id="importBtn" type="button">Import</button><button class="btn small ghost" id="exportBtn" type="button">Export</button></span></div>
+        <div class="rack" id="rack"></div>
+      </section>
+
+      <section class="view" id="view-waiting" hidden>
+        <div class="sheet">
+          <div class="sheet-head">
+            <h2>Files waiting for <span class="ai-name">Claude</span></h2>
+            <p>These fit a rule's exact checks, and the rule also asks <span class="ai-name">Claude</span> a question. <span class="ai-name">Claude</span> only reads them when you press the button.</p>
+            <button class="btn primary" id="askAllBtn" type="button"><span>Ask <span class="ai-name">Claude</span></span></button>
+          </div>
+          <div class="ask-panel" id="askPanel" hidden aria-live="polite"></div>
+          <ul class="rows" id="waitingList"></ul>
+        </div>
+      </section>
+
+      <section class="view" id="view-activity" hidden>
+        <div class="sheet">
+          <div class="sheet-head">
+            <div class="seg" role="group" aria-label="Show">
+              <button type="button" data-tab="sorted" aria-pressed="true">Sorted</button>
+              <button type="button" data-tab="arrivals" aria-pressed="false">All arrivals</button>
+            </div>
+            <p id="activityHint">Undo puts a file back where it was, and Sorta leaves it there.</p>
+            <button class="btn small ghost" id="clearActivityBtn" type="button">Clear list</button>
+          </div>
+          <ul class="rows" id="activityList"></ul>
+        </div>
+      </section>
+
+      <section class="view" id="view-report" hidden>
+        <div class="report" id="reportBox"></div>
+      </section>
+
+      <section class="view" id="view-settings" hidden>
+        <div class="settings" id="settingsBox"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Rule editor"></aside>
+<div class="modal" id="helper" hidden></div>
+<div class="gate" id="gate" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="flights" id="flights" aria-hidden="true"></div>
+
+<script>
+/*INLINE:engine.js*/
+</script>
+<script>
+/*INLINE:io.js*/
+</script>
+<script>
+/*INLINE:app.js*/
+</script>

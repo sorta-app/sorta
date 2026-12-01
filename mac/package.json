@@ -1,0 +1,67 @@
+{
+  "name": "sorta",
+  "productName": "Sorta",
+  "version": "1.0.0",
+  "description": "Sorts new files on your Mac into subfolders, by rules you write in plain words.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "page": "node ../build.mjs",
+    "icon": "electron scripts/make-icon.cjs",
+    "start": "npm run page && node scripts/flavor.cjs personal && electron .",
+    "dist": "npm run page && node scripts/flavor.cjs public && electron-builder --mac dmg zip --arm64 --x64 --publish never",
+    "dist:personal": "npm run page && node scripts/flavor.cjs personal && electron-builder --mac dmg --arm64 --publish never -c.mac.artifactName='Sorta-personal-mac-${arch}.${ext}'",
+    "shots": "npm run page && electron ../tools/screenshots.cjs"
+  },
+  "build": {
+    "appId": "app.sorta.mac",
+    "productName": "Sorta",
+    "copyright": "Sorta",
+    "files": [
+      "main.js",
+      "preload.js",
+      "llm.js",
+      "updater.js",
+      "build-config.json",
+      "app/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.icns",
+      "identity": "-",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Sorta records your voice only while you hold the microphone button, to turn a spoken rule into text.",
+        "NSDownloadsFolderUsageDescription": "Sorta sorts new files in the folders you choose into their subfolders.",
+        "NSDesktopFolderUsageDescription": "Sorta sorts new files in the folders you choose into their subfolders.",
+        "NSDocumentsFolderUsageDescription": "Sorta sorts new files in the folders you choose into their subfolders.",
+        "NSRemovableVolumesUsageDescription": "Sorta sorts new files in the folders you choose into their subfolders.",
+        "LSUIElement": false
+      },
+      "artifactName": "Sorta-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Sorta ${version}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0"
+  },
+  "author": "Sorta",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DynamicAdsAmateur/sorta.git"
+  },
+  "homepage": "https://dynamicadsamateur.github.io/sorta/"
+}

@@ -1,0 +1,74 @@
+name: Release
+
+# A tag like v1.2.0 builds the Mac app for Apple Silicon and Intel and publishes a GitHub release
+# with the DMGs (for people), the zips (for the app's updater) and SHA256SUMS.txt (which the
+# updater checks every download against). Run it by hand to build without publishing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mac/package-lock.json
+      - name: Engine tests
+        run: node --test test/
+      - name: Install
+        working-directory: mac
+        run: npm ci
+      - name: Take the version from the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: mac
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+      - name: Build the public app (no Claude Code option)
+        working-directory: mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run dist
+      - name: Check the signatures and versions
+        working-directory: mac/release
+        run: |
+          for a in mac-arm64 mac; do
+            codesign --verify --deep --strict "$a/Sorta.app"
+            plutil -extract CFBundleShortVersionString raw "$a/Sorta.app/Contents/Info.plist"
+          done
+      - name: Checksums
+        working-directory: mac/release
+        run: |
+          shasum -a 256 Sorta-mac-arm64.dmg Sorta-mac-x64.dmg Sorta-mac-arm64.zip Sorta-mac-x64.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Keep the build (manual runs)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: sorta-mac
+          path: |
+            mac/release/Sorta-mac-*.dmg
+            mac/release/Sorta-mac-*.zip
+            mac/release/SHA256SUMS.txt
+          retention-days: 7
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Sorta ${tag#v}" --generate-notes --verify-tag
+          gh release upload "$tag" --clobber \
+            mac/release/Sorta-mac-arm64.dmg mac/release/Sorta-mac-x64.dmg \
+            mac/release/Sorta-mac-arm64.zip mac/release/Sorta-mac-x64.zip \
+            mac/release/SHA256SUMS.txt

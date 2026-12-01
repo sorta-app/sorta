@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Engine tests
+        run: node --test test/
+      - name: Build the pages
+        run: node build.mjs
+      - name: The pages' scripts parse
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const f of ["dist/sorta.html", "mac/app/index.html"]) {
+              const html = fs.readFileSync(f, "utf8");
+              const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+              for (const s of scripts) new Function(s);
+              console.log(f, scripts.length, "scripts parse");
+            }'
+      - name: Syntax-check the Mac app and tools
+        run: for f in mac/*.js mac/scripts/*.cjs tools/*.cjs; do node --check "$f"; done
