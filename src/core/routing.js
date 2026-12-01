@@ -1,6 +1,5 @@
 /* Which rule takes a file, and why the others didn't. */
 import * as E from "../engine/index.js";
-import { S } from "./state.js";
 
 /* Quick pass on names alone: the rule's top-level extension / kind / name checks.
    Files that fail it are never opened or even looked up. */
@@ -42,8 +41,4 @@ export function failText(ev) {
     return "Fails: " + E.describeLeaf(n).text;
   }
   return "Doesn't fit";
-}
-export function logArrival(x) {
-  S.arrivals.unshift({ t: Date.now(), ...x });
-  if (S.arrivals.length > 300) S.arrivals.length = 300;
 }

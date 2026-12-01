@@ -14,6 +14,7 @@ export function freshState(rules = []) {
     rules,
     activity: [],
     arrivals: [],
+    sortedToday: null,
     known: {},
     skip: {},
     waiting: [],

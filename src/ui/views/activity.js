@@ -1,5 +1,6 @@
 /* The Activity view: sorted files with Undo, and every arrival with the reason. */
 import { assistantName } from "../../core/ai/options.js";
+import { batchStats } from "../../core/history.js";
 import { undo, undoBatch } from "../../core/sorter.js";
 import { S } from "../../core/state.js";
 import { dayLabel, fmtTime, folderName, plural } from "../../lib/format.js";
@@ -7,6 +8,71 @@ import { $, $$, ICON, extBadge, h, svg } from "../dom.js";
 import { openHelper } from "../helper.js";
 import { renderCounts } from "../shell.js";
 import { toast } from "../toast.js";
+
+/* The lists show a page at a time, and a batch of more than BIG_BATCH files starts folded under its
+   header: one sweep of a folder can sort thousands. */
+const PAGE = 200;
+const BIG_BATCH = 12;
+const shownUpTo = { sorted: PAGE, arrivals: PAGE };
+const unfolded = new Set();
+
+function moreRow(left, tab) {
+  const more = () => {
+    shownUpTo[tab] += PAGE;
+    renderActivity();
+  };
+  return h(
+    "li",
+    { class: "more-row" },
+    h(
+      "button",
+      { class: "btn small ghost", type: "button", onclick: more },
+      left > PAGE ? `Show ${PAGE} more of ${left.toLocaleString()}` : `Show ${left} more`,
+    ),
+  );
+}
+
+function batchRow(a, b) {
+  const big = b.n > BIG_BATCH;
+  const open = !big || unfolded.has(a.batch);
+  const acts = h("div", { class: "acts" });
+  if (big) {
+    const toggle = () => {
+      if (open) unfolded.delete(a.batch);
+      else unfolded.add(a.batch);
+      renderActivity();
+    };
+    acts.append(
+      h(
+        "button",
+        { class: "btn small ghost", type: "button", "aria-expanded": String(open), onclick: toggle },
+        open ? "Hide files" : "Show files",
+      ),
+    );
+  }
+  if (b.open) {
+    const ub = h("button", { class: "btn small", type: "button" }, svg(ICON.undo), `Undo all ${b.open}`);
+    ub.addEventListener("click", () => undoAll(a.batch, ub));
+    acts.append(ub);
+  } else acts.append(h("span", { class: "where" }, "All undone"));
+  const also = [
+    b.open && b.open < b.sorted && `${b.sorted - b.open} undone`,
+    b.skipped && `${b.skipped} left in place`,
+    b.failed && `${b.failed} couldn't be sorted`,
+  ];
+  return h(
+    "li",
+    { class: "batch" },
+    h("span", { class: "batch-n" }, b.sorted.toLocaleString()),
+    h(
+      "div",
+      { class: "meta" },
+      h("b", null, a.batchLabel || "Sorted together"),
+      h("small", null, [fmtTime(a.t), folderName(a.folder), ...also.filter(Boolean)].join(" · ")),
+    ),
+    acts,
+  );
+}
 
 export function renderActivity() {
   const ul = $("#activityList");
@@ -23,42 +89,36 @@ export function renderActivity() {
     );
     return;
   }
-  const shown = S.activity.slice(0, 200);
-  const batchSize = {};
-  for (const a of shown)
-    if (a.batch && ["move", "copy", "trash"].includes(a.op)) batchSize[a.batch] = (batchSize[a.batch] || 0) + 1;
+  const batches = batchStats();
+  const headed = new Set();
   const items = [];
-  let lastDay = "",
+  let rows = 0,
+    left = 0,
+    lastDay = "",
     lastBatch = "";
-  shown.forEach((a, i) => {
+  for (const a of S.activity) {
+    const b = a.batch && batches.get(a.batch);
+    const grouped = b && b.sorted > 1;
+    const folded = grouped && b.n > BIG_BATCH && !unfolded.has(a.batch);
+    if (folded && headed.has(a.batch)) continue;
+    if (rows >= shownUpTo.sorted) {
+      if (grouped) headed.add(a.batch);
+      left++;
+      continue;
+    }
+    const i = rows++;
     const d = dayLabel(a.t);
     if (d !== lastDay) {
       items.push(h("li", { class: "day" }, d));
       lastDay = d;
       lastBatch = "";
     }
-    if (a.batch && a.batch !== lastBatch && batchSize[a.batch] > 1) {
-      const open = S.activity.filter(
-        (x) => x.batch === a.batch && !x.undone && ["move", "copy", "trash"].includes(x.op),
-      ).length;
-      const ub = h("button", { class: "btn small", type: "button" }, svg(ICON.undo), `Undo all ${open}`);
-      ub.addEventListener("click", () => undoAll(a.batch, ub));
-      items.push(
-        h(
-          "li",
-          { class: "batch" },
-          h("span", { class: "batch-n" }, String(batchSize[a.batch])),
-          h(
-            "div",
-            { class: "meta" },
-            h("b", null, a.batchLabel || "Sorted together"),
-            h("small", null, `${fmtTime(a.t)} · ${folderName(a.folder)}`),
-          ),
-          open ? ub : h("span", { class: "where" }, "All undone"),
-        ),
-      );
+    if (grouped && a.batch !== lastBatch) {
+      headed.add(a.batch);
+      items.push(batchRow(a, b));
     }
     lastBatch = a.batch || "";
+    if (folded) continue;
     if (a.op === "error" || a.op === "skip") {
       items.push(
         h(
@@ -74,7 +134,7 @@ export function renderActivity() {
           h("span"),
         ),
       );
-      return;
+      continue;
     }
     const acts = h("div", { class: "acts" });
     if (!a.undone) {
@@ -122,7 +182,8 @@ export function renderActivity() {
         acts,
       ),
     );
-  });
+  }
+  if (left) items.push(moreRow(left, "sorted"));
   ul.replaceChildren(...items);
 }
 
@@ -148,7 +209,7 @@ function renderArrivals(ul) {
   }
   const items = [];
   let lastDay = "";
-  S.arrivals.slice(0, 200).forEach((x, i) => {
+  S.arrivals.slice(0, shownUpTo.arrivals).forEach((x, i) => {
     const d = dayLabel(x.t);
     if (d !== lastDay) {
       items.push(h("li", { class: "day" }, d));
@@ -207,6 +268,8 @@ function renderArrivals(ul) {
     }
     items.push(li);
   });
+  const left = S.arrivals.length - shownUpTo.arrivals;
+  if (left > 0) items.push(moreRow(left, "arrivals"));
   ul.replaceChildren(...items);
 }
 

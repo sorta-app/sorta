@@ -39,6 +39,7 @@ export const S = {
   rules: [],
   activity: [],
   arrivals: [],
+  sortedToday: null,
   known: {},
   skip: {},
   waiting: [],

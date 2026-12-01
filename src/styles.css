@@ -1283,6 +1283,12 @@ label.lbl {
 .rows > li.empty-row {
   display: block;
 }
+.rows > li.more-row {
+  display: block;
+  padding: 10px 16px 12px;
+  text-align: center;
+  animation: none;
+}
 .rows > li.example {
   display: block;
   padding: 18px 16px 20px;

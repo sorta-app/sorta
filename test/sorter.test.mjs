@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { factsFor } from "../src/core/facts.js";
+import { sortedToday } from "../src/core/history.js";
 import { perform, undo, undoBatch } from "../src/core/sorter.js";
 import { S } from "../src/core/state.js";
 import { collect, entry, exists, freshState, rule } from "./helpers.mjs";
@@ -24,6 +25,7 @@ test("move: the file lands in the subfolder, and Undo puts it back and leaves it
   assert.equal(S.activity[0].op, "move");
   assert.equal(r.sorted, 1);
   assert.equal(sorted.length, 1, "the interface hears about it, to animate it");
+  assert.equal(sortedToday(), 1);
 
   await undo(S.activity[0]);
   assert.equal(await exists("~/Downloads/invoice_INV-2041.pdf"), true);
@@ -31,6 +33,7 @@ test("move: the file lands in the subfolder, and Undo puts it back and leaves it
   assert.equal(S.activity[0].undone, true);
   assert.equal(S.skip["~/Downloads"]["invoice_INV-2041.pdf"], 1, "no rule takes it again");
   assert.equal(r.sorted, 0);
+  assert.equal(sortedToday(), 0);
 });
 
 test("a name that's taken: keep both, skip, or replace (and Undo brings the old one back)", async () => {

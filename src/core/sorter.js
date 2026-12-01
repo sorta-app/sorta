@@ -6,21 +6,14 @@ import { assistantName } from "./ai/options.js";
 import { memAdd, memKey } from "./ai/subfolders.js";
 import { noteInFolder, twinIn } from "./duplicates.js";
 import { changed, emit } from "./events.js";
+import { UNDOABLE, record, recordUndo } from "./history.js";
 import { S } from "./state.js";
 import { save } from "./store.js";
-
-const ACTIVITY_MAX = 500;
-const UNDOABLE = ["move", "copy", "trash"];
 
 /** The destination subfolder of an activity record, relative to its watched folder. */
 export function relTo(act) {
   const base = S.io.expand(act.folder) + "/";
   return act.to.startsWith(base) ? act.to.slice(base.length).replace(/\/[^/]*$/, "") : act.to;
-}
-
-function record(act) {
-  S.activity.unshift(act);
-  if (S.activity.length > ACTIVITY_MAX) S.activity.length = ACTIVITY_MAX;
 }
 
 /** A free name in dir: "name.ext", else "name (2).ext", "name (3).ext"… */
@@ -173,7 +166,7 @@ async function undoOne(act) {
     // the older file this one replaced comes back from the Trash, if it's still there
     if (act.replaced) await untrash(act.newName, act.to, act.replacedSize).catch(() => {});
   }
-  act.undone = true;
+  recordUndo(act);
   const r = S.rules.find((x) => x.id === act.ruleId);
   if (r && r.sorted > 0) r.sorted--;
 }

@@ -1,6 +1,7 @@
 /* The window's frame: views, counts, the pause button, the AI's name, static wiring. */
 import { assistantName } from "../core/ai/options.js";
 import * as E from "../engine/index.js";
+import { clearHistory, sortedToday } from "../core/history.js";
 import { S } from "../core/state.js";
 import { save } from "../core/store.js";
 import { tick, togglePause } from "../core/watcher.js";
@@ -78,8 +79,7 @@ export function renderAll(first) {
 export function renderCounts() {
   $("#cRules").textContent = S.rules.length || "";
   $("#cWaiting").textContent = S.waiting.length || "";
-  const today = S.activity.filter((a) => a.op !== "error" && !a.undone && Date.now() - a.t < 864e5).length;
-  $("#cActivity").textContent = today || "";
+  $("#cActivity").textContent = sortedToday() || "";
   renderSub();
 }
 export function renderPause() {
@@ -118,8 +118,7 @@ export function wireStatic() {
   $("#addFolderBtn").addEventListener("click", addFolderFlow);
   $("#askAllBtn").addEventListener("click", onAskAll);
   $("#clearActivityBtn").addEventListener("click", () => {
-    if (S.actTab === "arrivals") S.arrivals = [];
-    else S.activity = [];
+    clearHistory(S.actTab);
     save();
     renderActivity();
   });

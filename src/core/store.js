@@ -1,50 +1,71 @@
-/* Saving and loading state.json, and the one-time repairs of older saves. */
+/* Saving and loading Sorta's data: rules, settings and what's waiting in state.json; what it did and
+   what arrived in history.json (core/history.js), which is far longer and written only when it changed.
+   Also the one-time repairs of older saves. */
 import * as E from "../engine/index.js";
 import { memSeed } from "./ai/subfolders.js";
+import { LIMITS, countFromHistory, historyChanged, takeHistoryChange } from "./history.js";
 import { DEFAULT_SETTINGS, S, fileKey } from "./state.js";
 import { clone, debounce } from "../lib/util.js";
 import { notice, status } from "./events.js";
 
+const list = (x, max) => (Array.isArray(x) ? x.slice(0, max) : []);
+
+/* Reads a JSON file: null if there's none yet. One Sorta can't read is set aside first, so the next
+   save never overwrites what's in it. */
+async function readJSON(path, what) {
+  try {
+    return JSON.parse(await S.io.readText(path));
+  } catch (e) {
+    if (/ENOENT/.test(e.message)) return null;
+    const aside = path + ".unreadable-" + new Date().toISOString().replace(/[:.]/g, "-");
+    const kept = await S.io.rename(path, aside).then(
+      () => true,
+      () => false,
+    );
+    notice(
+      `Sorta couldn't read its saved ${what} (${e.message}).` +
+        (kept ? " The file is kept as " + S.io.pretty(aside) + "." : ""),
+      { error: true, ms: 15000 },
+    );
+    return null;
+  }
+}
+
 export const Store = {
   path: () => S.io.dataDir + "/state.json",
+  historyPath: () => S.io.dataDir + "/history.json",
+  /** Resolves to whether there was a save to load. */
   async load() {
     if (S.mode !== "app") return false;
-    try {
-      const j = JSON.parse(await S.io.readText(Store.path()));
-      S.rules = (j.rules || []).map((r) => E.normalizeRule(r).rule);
-      S.activity = Array.isArray(j.activity) ? j.activity.slice(0, 500) : [];
-      S.arrivals = Array.isArray(j.arrivals) ? j.arrivals.slice(0, 300) : [];
-      S.known = j.known && typeof j.known === "object" ? j.known : {};
-      S.skip = j.skip && typeof j.skip === "object" ? j.skip : {};
-      S.waiting = Array.isArray(j.waiting) ? j.waiting : [];
-      S.ai = j.ai && typeof j.ai === "object" ? j.ai : {};
-      S.settings = { ...clone(DEFAULT_SETTINGS), ...(j.settings || {}) };
-      S.paused = !!j.paused;
-      S.subfolders = j.subfolders && typeof j.subfolders === "object" ? j.subfolders : {};
-      for (const r of S.rules) memSeed(r); // subfolders older versions kept in the rules themselves
-      if (!S.settings.answersRecovered) {
-        recoverNoAnswers();
-        S.settings.answersRecovered = 1;
-      }
-      pruneWaiting();
-      return true;
-    } catch (e) {
-      if (/ENOENT/.test(e.message)) return false;
-      // Never let the next save overwrite rules Sorta couldn't read: the file is kept aside first.
-      const aside = Store.path() + ".unreadable-" + new Date().toISOString().replace(/[:.]/g, "-");
-      const kept = await S.io.rename(Store.path(), aside).then(
-        () => true,
-        () => false,
-      );
-      notice(
-        "Sorta couldn't read its saved rules (" +
-          e.message +
-          ")." +
-          (kept ? " The file is kept as " + S.io.pretty(aside) + "." : ""),
-        { error: true, ms: 15000 },
-      );
-      return false;
+    const j = await readJSON(Store.path(), "rules");
+    const h = await readJSON(Store.historyPath(), "history");
+    if (h) {
+      S.activity = list(h.activity, LIMITS.activity);
+      S.arrivals = list(h.arrivals, LIMITS.arrivals);
+      S.sortedToday = h.sortedToday && typeof h.sortedToday === "object" ? h.sortedToday : null;
+    } else if (j) {
+      // versions before 1.1.1 kept a shorter history in state.json
+      S.activity = list(j.activity, LIMITS.activity);
+      S.arrivals = list(j.arrivals, LIMITS.arrivals);
+      countFromHistory();
+      historyChanged();
     }
+    if (!j) return false;
+    S.rules = (j.rules || []).map((r) => E.normalizeRule(r).rule);
+    S.known = j.known && typeof j.known === "object" ? j.known : {};
+    S.skip = j.skip && typeof j.skip === "object" ? j.skip : {};
+    S.waiting = Array.isArray(j.waiting) ? j.waiting : [];
+    S.ai = j.ai && typeof j.ai === "object" ? j.ai : {};
+    S.settings = { ...clone(DEFAULT_SETTINGS), ...(j.settings || {}) };
+    S.paused = !!j.paused;
+    S.subfolders = j.subfolders && typeof j.subfolders === "object" ? j.subfolders : {};
+    for (const r of S.rules) memSeed(r); // subfolders older versions kept in the rules themselves
+    if (!S.settings.answersRecovered) {
+      recoverNoAnswers();
+      S.settings.answersRecovered = 1;
+    }
+    pruneWaiting();
+    return true;
   },
   save: debounce(async () => {
     if (S.mode !== "app") return;
@@ -63,8 +84,6 @@ export const Store = {
     const payload = {
       v: 1,
       rules: S.rules,
-      activity: S.activity.slice(0, 500),
-      arrivals: S.arrivals.slice(0, 300),
       known: S.known,
       skip: S.skip,
       waiting: S.waiting,
@@ -73,9 +92,18 @@ export const Store = {
       paused: S.paused,
       subfolders: S.subfolders,
     };
+    const history = takeHistoryChange() && {
+      v: 1,
+      activity: S.activity,
+      arrivals: S.arrivals,
+      sortedToday: S.sortedToday,
+    };
     try {
+      // history first: a state.json from before 1.1.1 still holds the history until then
+      if (history) await S.io.writeText(Store.historyPath(), JSON.stringify(history));
       await S.io.writeText(Store.path(), JSON.stringify(payload));
     } catch (e) {
+      if (history) historyChanged(); // the next save tries again
       status("Couldn't save: " + e.message);
     }
   }, 400),

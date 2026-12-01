@@ -11,7 +11,8 @@ import { copyOrder } from "./duplicates.js";
 import { changed, notice, status } from "./events.js";
 import { factsFor } from "./facts.js";
 import { activeFolders, isCandidate } from "./folders.js";
-import { entryOf, failText, logArrival, nameGate, route } from "./routing.js";
+import { logArrival } from "./history.js";
+import { entryOf, failText, nameGate, route } from "./routing.js";
 import { perform, relTo } from "./sorter.js";
 import { S, fileKey } from "./state.js";
 import { save } from "./store.js";
@@ -158,6 +159,7 @@ async function handleNew(folder, files) {
     if (out.result === true) {
       const r = await perform(out.rule, F, {
         delay,
+        quiet: done.length >= QUIET_AFTER,
         batch,
         batchLabel: "New files",
         category: out.category,
@@ -181,6 +183,8 @@ async function handleNew(folder, files) {
   }
   save();
   changed("counts", "folders", "activity", "waiting", "tray");
+  // a file that flies to its rule updates the rule's count as it lands; the ones sorted quietly don't
+  if (done.length > QUIET_AFTER) changed("rules");
 
   if (done.length) {
     const one = done.length === 1 ? done[0] : null;
