@@ -4,11 +4,14 @@ The same Sorta page as the Claude artifact (`../src`), in its own Electron app.
 
 - `host.js` builds `window.claude.use("desktop" | "sample")` on top of `preload.js`, so `src/` runs unchanged in both places. `../build.mjs` inlines it into `app/index.html`.
 - `main.js` handles files, processes, the menu bar item, notifications, the login item and the window.
-- `llm.js` holds the AI providers: the Anthropic API (official SDK), any OpenAI-compatible server (OpenRouter, Ollama, LM Studio), and Claude Code on this Mac (`claude -p`). Keys are encrypted with the macOS Keychain into `secrets.json`. The page only ever sees the last four characters.
+- `llm.js` holds the AI providers: the Anthropic API (official SDK), any OpenAI-compatible server (OpenRouter, Ollama, LM Studio), and Claude Code on this Mac (`claude -p`).
+- `dictation.js` sends recordings to Groq's Whisper.
+- `secrets.js` keeps the keys (Anthropic, OpenAI-compatible, Groq), encrypted with the macOS Keychain, in `secrets.json`. The page only ever sees the last four characters.
+- The page can run helper programs (head, bsdtar, sips…) through `main.js`, but never through a shell and never with its own environment; copies never overwrite a file.
 
 ## Where the data lives
 
-The Mac app keeps everything in `~/Library/Application Support/Sorta`: `state.json` (rules and history), `ai.json`, `secrets.json`, `groq-auth`, `read-cache.json` and `tmp/`. Electron's own cache goes there too. The Sorta artifact keeps using `~/.sorta`.
+The Mac app keeps everything in `~/Library/Application Support/Sorta`: `state.json` (rules and history), `ai.json`, `secrets.json`, `read-cache.json` and `tmp/`. Versions before 1.1 kept the Groq key in a plain file, `groq-auth`; the app moves it into the Keychain on its first start. Electron's own cache goes there too. The Sorta artifact keeps using `~/.sorta`.
 
 On its first start the app copies `state.json`, `groq-auth` and `read-cache.json` from `~/.sorta`, if that folder has them, and leaves a note in `copied-from-dot-sorta.txt`. It copies only while it has no `state.json` of its own, so this happens once, and `~/.sorta` is never changed.
 
@@ -21,11 +24,7 @@ On its first start the app copies `state.json`, `groq-auth` and `read-cache.json
 
 The public build leaves out Claude Code. Anthropic's terms don't allow a third-party app to offer people their Claude subscription (claude.ai login or rate limits) unless Anthropic has approved it. People using the public build bring an Anthropic API key or an OpenAI-compatible server. Releases are built by `.github/workflows/release.yml` from a `v*` tag.
 
-With Node 20, the Electron tools need a flag (Node 22 doesn't):
-
-```bash
-NODE_OPTIONS=--experimental-require-module npm run dist
-```
+Building needs Node 22.13 or later and the page's build tools: run `npm ci` in the repository's root folder first.
 
 ## Updates
 

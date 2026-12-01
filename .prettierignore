@@ -1,0 +1,6 @@
+dist/
+mac/app/
+mac/release/
+mac/package-lock.json
+package-lock.json
+*.md

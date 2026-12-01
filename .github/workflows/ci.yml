@@ -9,17 +9,26 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - name: Engine tests
-        run: node --test test/*.test.mjs
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      - name: Tests
+        run: npm test
       - name: Build the pages
-        run: node build.mjs
+        run: npm run build
       - name: The pages' scripts parse
         run: |
           node -e '

@@ -35,19 +35,20 @@ Plain checks need no AI. For drafting rules from words and for "decides" questio
 - **Anthropic API** with your own key: Claude Haiku, Sonnet, Opus or Fable.
 - **OpenAI-compatible**: OpenRouter, or a local model with Ollama or LM Studio.
 
-Keys are encrypted with the macOS Keychain and stay on the Mac. Dictation uses Groq's Whisper with your own Groq key, kept in a file only your account can read.
+Keys, including the Groq key for dictation (Groq's Whisper), are encrypted with the macOS Keychain and stay on the Mac. The page never sees them: the app's main process makes those calls.
 
 ## Building
 
+Node 22.13 or later (`.nvmrc` names the version CI uses).
+
 ```bash
-node --test test/*.test.mjs # engine tests
-node build.mjs             # dist/sorta.html (the Claude artifact) and mac/app/index.html
+npm ci                     # the page's build tools: esbuild, ESLint, Prettier
+npm run check              # lint, formatting, tests and build, as CI runs them
+npm run build              # dist/sorta.html (the Claude artifact) and mac/app/index.html
 cd mac && npm ci
 npm start                  # run the Mac app from source
 npm run dist               # release/Sorta-mac-{arm64,x64}.{dmg,zip}
 ```
-
-With Node 20, the Electron tools need `NODE_OPTIONS=--experimental-require-module`; Node 22 works as is.
 
 `npm run dist:personal` builds a copy for yourself with one more provider, **Claude Code on this Mac**, which runs your own signed-in `claude` CLI. It isn't in the public build: Anthropic's terms don't let a third-party app offer people their Claude subscription unless Anthropic has approved it.
 
@@ -57,12 +58,21 @@ Push a tag such as `v1.1.0` (a tag with a `-`, like `v1.2.0-rc.1`, becomes a pre
 
 ## Layout
 
+`src/` is one page in layers, each importing only from the ones above it (ESLint enforces it):
+
 | Path | What |
 |---|---|
-| `src/` | The app itself: `engine.js` (rules), `io.js` (files), `app.js` (interface), `styles.css`, `index.html` |
-| `mac/` | The Electron shell: `main.js`, `preload.js`, `host.js` (the bridge the page talks to), `llm.js` (AI providers), `updater.js` |
-| `test/` | Engine tests |
+| `src/engine/` | The rule engine: schema, matching, destinations, descriptions. Pure: no DOM, no files |
+| `src/lib/` | Small helpers: formatting, a semaphore, SHA-256 |
+| `src/io/` | File access: `desktop.js` (the installed app), `mock.js` (the demo), `blobs.js` (reading in the page) |
+| `src/core/` | The app without its interface: state, saving, the watcher, sorting and Undo, the AI. It reports what happened through `core/events.js` |
+| `src/ui/` | The interface: views, the rule editor, dialogs. `ui/bindings.js` turns the core's events into redraws and messages |
+| `src/main.js` | Starts the page in the Claude artifact, the Mac app or a plain browser |
+| `mac/` | The Electron shell: `main.js`, `preload.js`, `host.js` (the bridge the page talks to), `llm.js` (AI providers), `dictation.js`, `secrets.js` (Keychain), `updater.js` |
+| `test/` | Tests for the engine, the archive reader, sorting and Undo, the watcher (on the demo's in-memory folders) |
 | `tools/` | Icon preview and website screenshots |
+
+`build.mjs` bundles `src/main.js` with esbuild into one script and inlines it into the page.
 
 The website is in its own repository, [sorta-app.github.io](https://github.com/sorta-app/sorta-app.github.io), so GitHub Pages serves it at https://sorta-app.github.io.
 

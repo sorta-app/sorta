@@ -27,12 +27,16 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: mac/package-lock.json
-      - name: Engine tests
-        run: node --test test/*.test.mjs
-      - name: Install
+          cache-dependency-path: |
+            package-lock.json
+            mac/package-lock.json
+      - name: Install the page's build tools
+        run: npm ci
+      - name: Lint and tests
+        run: npm run lint && npm test
+      - name: Install the Mac app's
         working-directory: mac
         run: npm ci
       - name: Take the version from the tag

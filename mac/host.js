@@ -12,7 +12,10 @@
     e.code = (r && r.error && r.error.code) || "";
     throw e;
   };
-  const via = (fn) => (...args) => fn(...args).then(unwrap);
+  const via =
+    (fn) =>
+    (...args) =>
+      fn(...args).then(unwrap);
   const fsCall = via(H.fs);
 
   /* ---------------------------------------------------------------- processes */
@@ -21,42 +24,85 @@
   H.onProc((id, type, a, b) => {
     const p = procs.get(id);
     if (!p) return;
-    if (type === "stdout" || type === "stderr") { for (const f of p.ls[type]) f(a); return; }
-    if (type === "error") { const e = new Error(a && a.message); e.code = a && a.code; for (const f of p.ls.error) f(e); return; }
-    if (type === "exit") { for (const f of p.ls.exit) f(a, b); return; }
-    if (type === "close") { procs.delete(id); for (const f of p.ls.close) f(a, b); }
+    if (type === "stdout" || type === "stderr") {
+      for (const f of p.ls[type]) f(a);
+      return;
+    }
+    if (type === "error") {
+      const e = new Error(a && a.message);
+      e.code = a && a.code;
+      for (const f of p.ls.error) f(e);
+      return;
+    }
+    if (type === "exit") {
+      for (const f of p.ls.exit) f(a, b);
+      return;
+    }
+    if (type === "close") {
+      procs.delete(id);
+      for (const f of p.ls.close) f(a, b);
+    }
   });
   function spawn(cmd, args, opts) {
-    const id = "p" + (++procSeq) + "-" + Math.random().toString(36).slice(2, 7);
+    const id = "p" + ++procSeq + "-" + Math.random().toString(36).slice(2, 7);
     const ls = { stdout: [], stderr: [], error: [], exit: [], close: [] };
     procs.set(id, { ls });
     const started = H.spawn(id, cmd, args || [], opts || {}).then(unwrap);
-    started.catch((e) => { for (const f of ls.error) f(e); });
+    started.catch((e) => {
+      for (const f of ls.error) f(e);
+    });
     const after = (fn) => started.then(fn);
     return {
       pid: Promise.resolve(null),
-      stdout: { on: (ev, f) => { if (ev === "data") ls.stdout.push(f); } },
-      stderr: { on: (ev, f) => { if (ev === "data") ls.stderr.push(f); } },
+      stdout: {
+        on: (ev, f) => {
+          if (ev === "data") ls.stdout.push(f);
+        },
+      },
+      stderr: {
+        on: (ev, f) => {
+          if (ev === "data") ls.stderr.push(f);
+        },
+      },
       stdin: {
         write: (data) => after(() => H.stdin(id, String(data), false).then(unwrap)),
         end: () => after(() => H.stdin(id, null, true).then(unwrap)),
       },
-      on: (ev, f) => { if (ls[ev]) ls[ev].push(f); },
+      on: (ev, f) => {
+        if (ls[ev]) ls[ev].push(f);
+      },
       kill: (sig) => after(() => H.kill(id, sig || "SIGTERM").then(unwrap)),
     };
   }
 
   /* ---------------------------------------------------------------- menu bar item */
   const trayClicks = new Map();
-  H.onTray((id) => { const f = trayClicks.get(id); if (f) f(); });
-  const trayItems = (items, pre) => (items || []).map((m, i) => {
-    const id = pre + "." + i;
-    if (typeof m.click === "function") trayClicks.set(id, m.click);
-    return { label: m.label, type: m.type, enabled: m.enabled, checked: m.checked, id: m.click ? id : null, submenu: m.submenu ? trayItems(m.submenu, id) : undefined };
+  H.onTray((id) => {
+    const f = trayClicks.get(id);
+    if (f) f();
   });
+  const trayItems = (items, pre) =>
+    (items || []).map((m, i) => {
+      const id = pre + "." + i;
+      if (typeof m.click === "function") trayClicks.set(id, m.click);
+      return {
+        label: m.label,
+        type: m.type,
+        enabled: m.enabled,
+        checked: m.checked,
+        id: m.click ? id : null,
+        submenu: m.submenu ? trayItems(m.submenu, id) : undefined,
+      };
+    });
 
   /* ---------------------------------------------------------------- desktop */
-  const granted = { "full-access": "granted", notifications: "granted", "menu-bar": "granted", overlay: "unavailable", shortcuts: "unavailable" };
+  const granted = {
+    "full-access": "granted",
+    notifications: "granted",
+    "menu-bar": "granted",
+    overlay: "unavailable",
+    shortcuts: "unavailable",
+  };
   const desktop = {
     fs: {
       readFile: (p, enc) => fsCall("readFile", p, enc),
@@ -74,7 +120,21 @@
       realpath: (p) => fsCall("realpath", p),
     },
     childProcess: { spawn },
-    os: Object.fromEntries(["platform", "arch", "info", "release", "hostname", "homedir", "tmpdir", "username", "cpus", "totalmem", "uptime"].map((k) => [k, () => H.os(k).then(unwrap)])),
+    os: Object.fromEntries(
+      [
+        "platform",
+        "arch",
+        "info",
+        "release",
+        "hostname",
+        "homedir",
+        "tmpdir",
+        "username",
+        "cpus",
+        "totalmem",
+        "uptime",
+      ].map((k) => [k, () => H.os(k).then(unwrap)]),
+    ),
     shell: {
       openPath: (p) => H.shell("openPath", p).then(unwrap),
       showItemInFolder: (p) => H.shell("showItemInFolder", p).then(unwrap),
@@ -87,10 +147,18 @@
       getOptions: () => H.window("getOptions").then(unwrap),
       setOptions: (o) => H.window("setOptions", o).then(unwrap),
     },
-    app: { dock: { setIcon: (url) => H.dock("setIcon", url).then(unwrap), setBadge: (t) => H.dock("setBadge", t).then(unwrap) } },
+    app: {
+      dock: {
+        setIcon: (url) => H.dock("setIcon", url).then(unwrap),
+        setBadge: (t) => H.dock("setBadge", t).then(unwrap),
+      },
+    },
     Menu: { setApplicationMenu: async () => true }, // the Mac app sets its own menus
     tray: {
-      set: (o) => { trayClicks.clear(); return H.tray("set", { ...o, click: undefined, menu: trayItems(o.menu, "t") }).then(unwrap); },
+      set: (o) => {
+        trayClicks.clear();
+        return H.tray("set", { ...o, click: undefined, menu: trayItems(o.menu, "t") }).then(unwrap);
+      },
       remove: () => H.tray("remove").then(unwrap),
     },
     permissions: {
@@ -105,6 +173,11 @@
       openExternal: (url) => H.shell("openExternal", url).then(unwrap),
       privacy: (pane) => H.privacy(pane).then(unwrap),
       onMenu: (fn) => H.onMenu(fn),
+      dictation: {
+        status: () => H.dictation("status").then(unwrap),
+        setKey: (key) => H.dictation("setKey", key).then(unwrap),
+        transcribe: (file, o) => H.dictation("transcribe", file, o).then(unwrap),
+      },
       ai: {
         get: () => H.ai("get").then(unwrap),
         set: (c) => H.ai("set", c).then(unwrap),
@@ -126,12 +199,13 @@
   };
 
   /* ---------------------------------------------------------------- sample (AI) */
-  const toB64 = (blob) => new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ""));
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(blob);
-  });
+  const toB64 = (blob) =>
+    new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ""));
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
   const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
   let reqSeq = 0;
   async function sample(input, opts = {}) {
@@ -142,12 +216,27 @@
       const type = IMAGE_TYPES.includes(b.type) ? b.type : "image/png";
       images.push({ type, data: await toB64(b) });
     }
-    const id = "r" + (++reqSeq) + "-" + Date.now();
-    const onAbort = () => { H.llmAbort(id); };
+    const id = "r" + ++reqSeq + "-" + Date.now();
+    const onAbort = () => {
+      H.llmAbort(id);
+    };
     if (opts.signal) opts.signal.addEventListener("abort", onAbort, { once: true });
     try {
-      const r = unwrap(await H.llm(id, { input, images, model: opts.model, modelTier: opts.modelTier, effort: opts.effort, purpose: opts.purpose }));
-      if (opts.onText) { try { opts.onText({ text: r.text, delta: r.text }); } catch {} }
+      const r = unwrap(
+        await H.llm(id, {
+          input,
+          images,
+          model: opts.model,
+          modelTier: opts.modelTier,
+          effort: opts.effort,
+          purpose: opts.purpose,
+        }),
+      );
+      if (opts.onText) {
+        try {
+          opts.onText({ text: r.text, delta: r.text });
+        } catch {}
+      }
       return { text: r.text, truncated: !!r.truncated };
     } finally {
       if (opts.signal) opts.signal.removeEventListener("abort", onAbort);
@@ -159,15 +248,25 @@
     const tries = [t];
     const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(t);
     if (fence) tries.push(fence[1].trim());
-    const a = t.indexOf("{"), b = t.lastIndexOf("}");
+    const a = t.indexOf("{"),
+      b = t.lastIndexOf("}");
     if (a >= 0 && b > a) tries.push(t.slice(a, b + 1));
-    const c = t.indexOf("["), d = t.lastIndexOf("]");
+    const c = t.indexOf("["),
+      d = t.lastIndexOf("]");
     if (c >= 0 && d > c) tries.push(t.slice(c, d + 1));
-    for (const s of tries) { try { return JSON.parse(s); } catch {} }
+    for (const s of tries) {
+      try {
+        return JSON.parse(s);
+      } catch {}
+    }
     throw Object.assign(new Error("The answer wasn't valid JSON."), { code: "invalid_json", text: t.slice(0, 500) });
   }
   sample.json = async (input, opts) => parseJson((await sample(input, opts)).text);
-  sample.limits = async () => ({ inputBytes: 4 * 1048576, images: { maxCount: 4, maxBytes: 5 * 1048576, mediaTypes: IMAGE_TYPES }, modelTiers: ["quick", "default", "complex"] });
+  sample.limits = async () => ({
+    inputBytes: 4 * 1048576,
+    images: { maxCount: 4, maxBytes: 5 * 1048576, mediaTypes: IMAGE_TYPES },
+    modelTiers: ["quick", "default", "complex"],
+  });
 
   window.claude = { use: async (name) => (name === "desktop" ? desktop : name === "sample" ? sample : null) };
 })();

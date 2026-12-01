@@ -4,6 +4,9 @@
 const { writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 const flavor = process.argv[2];
-if (!["personal", "public"].includes(flavor)) { console.error("usage: node scripts/flavor.cjs personal|public"); process.exit(1); }
+if (!["personal", "public"].includes(flavor)) {
+  console.error("usage: node scripts/flavor.cjs personal|public");
+  process.exit(1);
+}
 writeFileSync(join(__dirname, "..", "build-config.json"), JSON.stringify({ personal: flavor === "personal" }) + "\n");
 console.log("build-config.json:", flavor);

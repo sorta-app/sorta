@@ -1,9 +1,7 @@
-import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const require = createRequire(import.meta.url);
-const E = require("../src/engine.js");
+import * as E from "../src/engine/index.js";
 
 const files = {
   "google.xml": `<?xml version="1.0" encoding="UTF-8"?>\n<!-- feed -->\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><item><g:id>1</g:id></item></channel></rss>`,
@@ -24,13 +22,22 @@ const loaders = {
   head: async (p) => files[p.split("/").pop()] || "",
   archive: async (p) => archives[p.split("/").pop()] || [],
 };
-const facts = (name, extra = {}) => E.makeFacts("/Users/me/Downloads", { name, size: 1000, mtimeMs: Date.UTC(2026, 10, 28, 12), ...extra }, loaders);
+const facts = (name, extra = {}) =>
+  E.makeFacts("/Users/me/Downloads", { name, size: 1000, mtimeMs: Date.UTC(2026, 10, 28, 12), ...extra }, loaders);
 
 const feeds = E.normalizeRule(E.PRESETS.find((p) => p.key === "feeds").rule).rule;
 const ae = E.normalizeRule(E.PRESETS.find((p) => p.key === "ae").rule).rule;
 
 test("feed rule catches known formats only", async () => {
-  for (const [n, want] of [["google.xml", true], ["yml.xml", true], ["fb.csv", true], ["tiktok.tsv", true], ["sitemap.xml", false], ["bank.csv", false], ["pack.zip", false]]) {
+  for (const [n, want] of [
+    ["google.xml", true],
+    ["yml.xml", true],
+    ["fb.csv", true],
+    ["tiktok.tsv", true],
+    ["sitemap.xml", false],
+    ["bank.csv", false],
+    ["pack.zip", false],
+  ]) {
     const { result } = await E.evaluate(feeds, facts(n));
     assert.equal(result, want, n);
   }
@@ -67,7 +74,11 @@ test("destinations never leave the watched folder", () => {
 });
 
 test("normalize drops bad parts and refuses absolute destinations", () => {
-  const r = E.normalizeRule({ folder: "Downloads", when: [{ type: "ext", values: ".XML, csv" }, { type: "bogus" }, { type: "name", op: "regex", value: "(" }], action: { to: "/etc" } });
+  const r = E.normalizeRule({
+    folder: "Downloads",
+    when: [{ type: "ext", values: ".XML, csv" }, { type: "bogus" }, { type: "name", op: "regex", value: "(" }],
+    action: { to: "/etc" },
+  });
   assert.equal(r.rule.folder, "~/Downloads");
   assert.deepEqual(r.rule.when[0].values, ["xml", "csv"]);
   assert.equal(r.dropped.length, 2);
@@ -75,7 +86,13 @@ test("normalize drops bad parts and refuses absolute destinations", () => {
 });
 
 test("ai conditions return unknown until answered", async () => {
-  const rule = E.normalizeRule({ when: [{ type: "kind", values: ["document"] }, { type: "ai", question: "Is this an invoice?" }], action: { to: "Invoices" } }).rule;
+  const rule = E.normalizeRule({
+    when: [
+      { type: "kind", values: ["document"] },
+      { type: "ai", question: "Is this an invoice?" },
+    ],
+    action: { to: "Invoices" },
+  }).rule;
   const f = facts("inv.pdf");
   assert.equal((await E.evaluate(rule, f)).result, null);
   const k = E.aiKey("Is this an invoice?");
@@ -86,7 +103,10 @@ test("ai conditions return unknown until answered", async () => {
 });
 
 test("templates and renames keep the extension", () => {
-  const rule = E.normalizeRule({ when: [{ type: "ext", values: ["png"] }], action: { to: "Shots/{year}-{month}", rename: "shot {date}" } }).rule;
+  const rule = E.normalizeRule({
+    when: [{ type: "ext", values: ["png"] }],
+    action: { to: "Shots/{year}-{month}", rename: "shot {date}" },
+  }).rule;
   const p = E.plan(rule, facts("Screenshot 2026-11-27 at 14.02.11.png"));
   assert.equal(p.dir, "Shots/2026-11");
   assert.equal(p.fileName, "shot 2026-11-28.png");
@@ -109,8 +129,15 @@ test("xlsx first row comes from shared strings and inline strings", () => {
 
 test("download source and age", async () => {
   const day = 864e5;
-  const src = E.normalizeRule({ when: [{ type: "source", values: ["https://Merchants.Google.com/"] }], action: { to: "feeds" } }).rule;
-  const withSrc = E.makeFacts("/d", { name: "f.xml", size: 1, mtimeMs: Date.now() }, { ...loaders, source: async () => ["https://merchants.google.com/mc/x?a=1"] });
+  const src = E.normalizeRule({
+    when: [{ type: "source", values: ["https://Merchants.Google.com/"] }],
+    action: { to: "feeds" },
+  }).rule;
+  const withSrc = E.makeFacts(
+    "/d",
+    { name: "f.xml", size: 1, mtimeMs: Date.now() },
+    { ...loaders, source: async () => ["https://merchants.google.com/mc/x?a=1"] },
+  );
   assert.equal((await E.evaluate(src, withSrc)).result, true);
   assert.equal((await E.evaluate(src, facts("f.xml"))).result, false);
   const old = E.normalizeRule({ when: [{ type: "age", op: "gt", days: 14 }], action: { op: "trash" } });
@@ -124,7 +151,14 @@ test("download source and age", async () => {
 test("values from the file fill tokens", async () => {
   const rule = E.normalizeRule({
     when: [{ type: "xml", root: ["yml_catalog"] }],
-    action: { to: "feeds/{shop}", rename: "{shop}_{date}", fields: [{ name: "shop", from: "text", pattern: "<name>([^<]+)</name>" }, { name: "date", pattern: "x" }] },
+    action: {
+      to: "feeds/{shop}",
+      rename: "{shop}_{date}",
+      fields: [
+        { name: "shop", from: "text", pattern: "<name>([^<]+)</name>" },
+        { name: "date", pattern: "x" },
+      ],
+    },
   });
   assert.equal(rule.rule.action.fields.length, 1); // {date} is built in
   files["shop.xml"] = `<?xml version="1.0"?><yml_catalog><shop><name>Lumen / Home</name></shop></yml_catalog>`;
@@ -136,26 +170,47 @@ test("values from the file fill tokens", async () => {
 });
 
 test("action options default sensibly", () => {
-  const a = E.normalizeRule({ when: [{ type: "ext", values: ["zip"] }], action: { to: "x", unzip: true, trashArchive: true, onConflict: "bogus" } }).rule.action;
+  const a = E.normalizeRule({
+    when: [{ type: "ext", values: ["zip"] }],
+    action: { to: "x", unzip: true, trashArchive: true, onConflict: "bogus" },
+  }).rule.action;
   assert.equal(a.mkdir, true);
   assert.equal(a.onConflict, "keep");
   assert.equal(a.unzip, true);
   assert.equal(a.trashArchive, true);
-  assert.equal(E.normalizeRule({ when: [{ type: "ext", values: ["zip"] }], action: { to: "x", mkdir: false } }).rule.action.mkdir, false);
+  assert.equal(
+    E.normalizeRule({ when: [{ type: "ext", values: ["zip"] }], action: { to: "x", mkdir: false } }).rule.action.mkdir,
+    false,
+  );
 });
 
 test("descriptions read as sentences", () => {
   assert.equal(E.describeLeaf({ type: "ext", values: ["xml", "csv", "tsv"] }).text, "ends in .xml, .csv or .tsv");
-  assert.equal(E.describeLeaf({ type: "archive", ext: ["aep", "aepx"], name: "" }).text, "is an archive with a .aep file or a .aepx file inside");
-  assert.equal(E.describeLeaf({ type: "name", op: "starts", value: "IMG", not: true }).text, "name doesn't start with “IMG”");
+  assert.equal(
+    E.describeLeaf({ type: "archive", ext: ["aep", "aepx"], name: "" }).text,
+    "is an archive with a .aep file or a .aepx file inside",
+  );
+  assert.equal(
+    E.describeLeaf({ type: "name", op: "starts", value: "IMG", not: true }).text,
+    "name doesn't start with “IMG”",
+  );
 });
 
 test("Claude picks the subfolder: waits, then lands inside the watched folder", async () => {
-  const { rule, error } = E.normalizeRule({ folder: "~/Downloads", when: [{ type: "ext", values: ["pdf"] }],
-    action: { to: "docs", classify: { categories: ["resumes", { name: "Invoices", hint: "bills" }, "invoices", "../etc", ""], other: "" } } });
+  const { rule, error } = E.normalizeRule({
+    folder: "~/Downloads",
+    when: [{ type: "ext", values: ["pdf"] }],
+    action: {
+      to: "docs",
+      classify: { categories: ["resumes", { name: "Invoices", hint: "bills" }, "invoices", "../etc", ""], other: "" },
+    },
+  });
   assert.equal(error, "");
   assert.equal(rule.action.to, "docs/{category}");
-  assert.deepEqual(rule.action.classify.categories.map((c) => c.name), ["resumes", "Invoices", "etc"]);
+  assert.deepEqual(
+    rule.action.classify.categories.map((c) => c.name),
+    ["resumes", "Invoices", "etc"],
+  );
   assert.equal(rule.action.classify.other, "other");
   const F = { name: "a.pdf", ext: "pdf", size: 10 };
   assert.equal((await E.evaluate(rule, F, {})).result, null);
@@ -166,7 +221,11 @@ test("Claude picks the subfolder: waits, then lands inside the watched folder", 
   const p = E.plan(rule, F, await E.tokenExtras(rule, F, { category: await pick("resumes") }));
   assert.equal(p.dir, "docs/resumes");
   // grow: a new name is used, cleaned so it stays one folder deep
-  const g = E.normalizeRule({ folder: "~/Downloads", when: [{ type: "ext", values: ["pdf"] }], action: { to: "sorted/{category}/{year}", classify: { categories: [] } } }).rule;
+  const g = E.normalizeRule({
+    folder: "~/Downloads",
+    when: [{ type: "ext", values: ["pdf"] }],
+    action: { to: "sorted/{category}/{year}", classify: { categories: [] } },
+  }).rule;
   assert.equal(g.action.classify.grow, true);
   const gc = (await E.evaluate(g, F, { [E.catKey(g)]: "tax/forms" })).category;
   assert.equal(gc, "tax forms");
@@ -181,9 +240,15 @@ test("a bare list of conditions (the dry run's name check) evaluates without an 
 });
 
 test("subfolder names: singular and plural are the same; a settled pick is used as is", async () => {
-  const r = E.normalizeRule({ folder: "~/Downloads", when: [{ type: "ext", values: ["pdf"] }],
-    action: { to: "docs", classify: { categories: ["invoices", "Invoice", "receipts"] } } }).rule;
-  assert.deepEqual(r.action.classify.categories.map((c) => c.name), ["invoices", "receipts"]);
+  const r = E.normalizeRule({
+    folder: "~/Downloads",
+    when: [{ type: "ext", values: ["pdf"] }],
+    action: { to: "docs", classify: { categories: ["invoices", "Invoice", "receipts"] } },
+  }).rule;
+  assert.deepEqual(
+    r.action.classify.categories.map((c) => c.name),
+    ["invoices", "receipts"],
+  );
   const F = { name: "a.pdf", ext: "pdf", size: 1 };
   assert.equal((await E.evaluate(r, F, { [E.catKey(r)]: { name: "passport" } })).category, "passport");
   assert.equal((await E.evaluate(r, F, { [E.catKey(r)]: { name: "../" } })).category, "other");
@@ -193,7 +258,11 @@ test("subfolder names: singular and plural are the same; a settled pick is used 
 });
 
 test("Claude's name: the rule waits for it, then renames with it; the extension stays", async () => {
-  const r = E.normalizeRule({ folder: "~/Downloads", when: [{ type: "ext", values: ["pdf"] }], action: { to: "docs", rename: "{title}" } }).rule;
+  const r = E.normalizeRule({
+    folder: "~/Downloads",
+    when: [{ type: "ext", values: ["pdf"] }],
+    action: { to: "docs", rename: "{title}" },
+  }).rule;
   assert.equal(E.needsTitle(r), true);
   const F = E.makeFacts("/Users/me/Downloads", { name: "scan_0034.pdf", size: 10, mtimeMs: 0 }, loaders);
   assert.equal((await E.evaluate(r, F, {})).result, null);
@@ -205,18 +274,35 @@ test("Claude's name: the rule waits for it, then renames with it; the extension 
   // no name from Claude: the old name stays
   assert.equal(E.plan(r, F, await E.tokenExtras(r, F, { title: "" })).fileName, "scan_0034.pdf");
   // a rule without {title} never waits for a name
-  const plain = E.normalizeRule({ folder: "~/Downloads", when: [{ type: "ext", values: ["pdf"] }], action: { to: "docs" } }).rule;
+  const plain = E.normalizeRule({
+    folder: "~/Downloads",
+    when: [{ type: "ext", values: ["pdf"] }],
+    action: { to: "docs" },
+  }).rule;
   assert.equal((await E.evaluate(plain, F, {})).result, true);
 });
 
 test("exact copy: asks the loader, and is false without one", async () => {
   const r = E.normalizeRule({ folder: "~/Downloads", when: [{ type: "dupe" }], action: { op: "trash" } }).rule;
   assert.deepEqual(r.when, [{ type: "dupe" }]);
-  const withOrig = E.makeFacts("/d", { name: "a (1).pdf", size: 5, mtimeMs: 0 }, { ...loaders, dupe: async () => "a.pdf" });
+  const withOrig = E.makeFacts(
+    "/d",
+    { name: "a (1).pdf", size: 5, mtimeMs: 0 },
+    { ...loaders, dupe: async () => "a.pdf" },
+  );
   const alone = E.makeFacts("/d", { name: "b.pdf", size: 5, mtimeMs: 0 }, { ...loaders, dupe: async () => "" });
   const none = E.makeFacts("/d", { name: "c.pdf", size: 5, mtimeMs: 0 }, loaders);
   assert.equal((await E.evaluate(r, withOrig)).result, true);
   assert.equal((await E.evaluate(r, alone)).result, false);
   assert.equal((await E.evaluate(r, none)).result, false);
   assert.match(E.describeLeaf({ type: "dupe" }).text, /exact copy/);
+});
+
+test("conditions read as one sentence, the same words the cards show as chips", () => {
+  const r = E.normalizeRule(E.PRESETS.find((p) => p.key === "psd").rule).rule;
+  assert.equal(E.describeConditions(r), "When a file is one of Photoshop file or Archive with a PSD inside");
+  assert.equal(
+    E.describeConditions(r, { detail: true }),
+    "When a file is one of Photoshop file · ends in .psd or .psb or Archive with a PSD inside · is an archive with a .psd file or a .psb file inside",
+  );
 });

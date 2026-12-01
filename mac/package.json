@@ -21,6 +21,8 @@
       "main.js",
       "preload.js",
       "llm.js",
+      "secrets.js",
+      "dictation.js",
       "updater.js",
       "build-config.json",
       "app/**",
