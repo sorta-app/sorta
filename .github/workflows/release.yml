@@ -44,9 +44,10 @@ jobs:
       # takes versions signed with it (mac/package.json sortaUpdates.certSha1). codesign only uses a
       # trusted identity, so this runner trusts the public half (mac/build/sorta-release.pem).
       - name: Trust Sorta's release certificate on this runner
+        timeout-minutes: 2
         run: |
-          sudo security authorizationdb write com.apple.trust-settings.admin allow
           sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain mac/build/sorta-release.pem
+          security verify-cert -c mac/build/sorta-release.pem -p codeSign
       - name: Build the public app (no Claude Code option)
         working-directory: mac
         env:
