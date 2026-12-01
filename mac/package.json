@@ -66,12 +66,13 @@
     "@anthropic-ai/sdk": "^1.15.0"
   },
   "author": "Sorta",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/DynamicAdsAmateur/sorta.git"
   },
   "homepage": "https://dynamicadsamateur.github.io/sorta/",
   "sortaUpdates": {
-    "certSha1": ""
+    "certSha1": "DEE3B5F98B703EB04FCF2537C52CC06F2B274BAD"
   }
 }

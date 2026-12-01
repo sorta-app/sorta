@@ -43,9 +43,11 @@ HOME=/tmp/sorta-home SORTA_SELFTEST=/tmp/sorta-test ./node_modules/.bin/electron
 
 ## Signing
 
-The DMGs are signed ad-hoc (`identity: "-"`). On the Mac that built them they open normally.
+Releases are signed with Sorta's own self-signed certificate, "Sorta Release Signing" (public half: `build/sorta-release.pem`; its SHA-1 is `sortaUpdates.certSha1` in `package.json`). Every version has the same signing identity, so macOS keeps the folder access and Keychain permissions people gave Sorta when it updates, and the updater refuses a version that isn't signed with this certificate. The release workflow signs with the repository secrets `MAC_SIGNING_P12` (the certificate and key as base64) and `MAC_SIGNING_P12_PASSWORD`, after trusting the public half on the build runner, since `codesign` only signs with a trusted identity. Keep a backup of the key: if it's lost, installed copies won't take updates signed with a new one, and people would have to download the next version by hand.
 
-Someone who downloads one sees "Apple could not verify Sorta". They open it once from System Settings → Privacy & Security → Open Anyway.
+Builds from source (`npm run dist`, `npm run dist:personal`) are signed ad-hoc (`identity: "-"`) and open normally on the Mac that built them.
+
+Apple doesn't know this certificate, so someone who downloads Sorta still sees "Apple could not verify Sorta" the first time. They open it once from System Settings → Privacy & Security → Open Anyway.
 
 To ship without that warning:
 

@@ -53,7 +53,7 @@ With Node 20, the Electron tools need `NODE_OPTIONS=--experimental-require-modul
 
 ## Releases
 
-Push a tag such as `v1.1.0` (a tag with a `-`, like `v1.2.0-rc.1`, becomes a pre-release that the updater and the website skip). [The release workflow](.github/workflows/release.yml) builds both chips in a job that can't write to the repository, unpacks and checks what it built (version, signature, public build, Electron fuses), and a separate job publishes the release as a draft first, then makes it public once every file is up. The app's updater ([mac/updater.js](mac/updater.js)) checks every download against `SHA256SUMS.txt` and the app's code signature before it swaps the new version in, and puts the old one back if the swap fails.
+Push a tag such as `v1.1.0` (a tag with a `-`, like `v1.2.0-rc.1`, becomes a pre-release that the updater and the website skip). [The release workflow](.github/workflows/release.yml) builds both chips in a job that can't write to the repository, unpacks and checks what it built (version, signature, public build, Electron fuses), and a separate job publishes the release as a draft first, then makes it public once every file is up. Releases are signed with Sorta's own certificate (see [mac/README.md](mac/README.md#signing)), the same for every version. The app's updater ([mac/updater.js](mac/updater.js)) checks every download against `SHA256SUMS.txt` and requires that signature before it swaps the new version in, and puts the old one back if the swap fails.
 
 ## Layout
 
@@ -66,3 +66,7 @@ Push a tag such as `v1.1.0` (a tag with a `-`, like `v1.2.0-rc.1`, becomes a pre
 | `tools/` | Icon preview and website screenshots |
 
 The same `src/` also runs as a Claude artifact; `mac/host.js` gives it the same `window.claude.use("desktop" | "sample")` interface in the Mac app.
+
+## License
+
+[MIT](LICENSE)

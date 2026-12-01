@@ -397,7 +397,7 @@ footer a { color: var(--ink-2); }
         <div class="feature rise" style="--d:.12s"><span class="ico green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span><h3>Undo anything</h3><p>Every move shows up in Activity with an Undo, and a batch undoes at once. A file you put back stays where you put it.</p></div>
         <div class="feature rise"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><h3>Dictate rules</h3><p>Hold the microphone and say the rule. Transcription goes through Groq's Whisper with your own key.</p></div>
         <div class="feature rise" style="--d:.06s"><span class="ico amber"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h6"/><path d="M17 15l2 2 3-4"/></svg></span><h3>New files, or all of them</h3><p>Each rule sorts only what arrives from now on, or also tidies what's already there. Rules run top to bottom; drag to reorder.</p></div>
-        <div class="feature rise" style="--d:.12s"><span class="ico green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></span><h3>Updates itself</h3><p>New versions arrive from GitHub Releases, checked against their checksum, and go in when you quit. Prefer to choose? Turn that off and update by hand.</p></div>
+        <div class="feature rise" style="--d:.12s"><span class="ico green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></span><h3>Updates itself</h3><p>New versions arrive from GitHub Releases, checked against their checksum and Sorta's signature, and go in when you quit. Prefer to choose? Turn that off and update by hand.</p></div>
       </div>
     </div>
   </section>
@@ -467,7 +467,7 @@ footer a { color: var(--ink-2); }
         </details>
         <details class="rise">
           <summary>How do updates work?</summary>
-          <div class="a"><p>Sorta checks the GitHub releases a few times a day, downloads a new version, checks it against the release's SHA-256 checksum and its code signature, and puts it in place when you quit. Turn off “Update automatically” in Settings to check and install by hand. After an update, macOS may ask once more for access to your folders.</p></div>
+          <div class="a"><p>Sorta checks the GitHub releases a few times a day, downloads a new version, checks it against the release's SHA-256 checksum and Sorta's own signing certificate, and puts it in place when you quit. Every version is signed with that same certificate, so macOS keeps the folder access you gave Sorta. Turn off “Update automatically” in Settings to check and install by hand.</p></div>
         </details>
       </div>
     </div>
@@ -490,7 +490,7 @@ footer a { color: var(--ink-2); }
 <footer>
   <div class="wrap">
     <span>Sorta · made for Mac</span>
-    <span><a href="https://github.com/DynamicAdsAmateur/sorta">GitHub</a> · <a href="https://github.com/DynamicAdsAmateur/sorta/issues">Report a problem</a></span>
+    <span><a href="https://github.com/DynamicAdsAmateur/sorta">GitHub</a> · <a href="https://github.com/DynamicAdsAmateur/sorta/issues">Report a problem</a> · <a href="https://github.com/DynamicAdsAmateur/sorta/blob/main/LICENSE">MIT license</a></span>
   </div>
 </footer>
 

@@ -39,32 +39,52 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         working-directory: mac
         run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+      # Releases are signed with Sorta's own (self-signed) certificate, so every version has the same
+      # identity: macOS keeps folder and Keychain permissions across updates, and the updater only
+      # takes versions signed with it (mac/package.json sortaUpdates.certSha1). codesign only uses a
+      # trusted identity, so this runner trusts the public half (mac/build/sorta-release.pem).
+      - name: Trust Sorta's release certificate on this runner
+        run: |
+          sudo security authorizationdb write com.apple.trust-settings.admin allow
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain mac/build/sorta-release.pem
       - name: Build the public app (no Claude Code option)
         working-directory: mac
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npm run dist
+          CSC_LINK: ${{ secrets.MAC_SIGNING_P12 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_SIGNING_P12_PASSWORD }}
+        run: |
+          test -n "$CSC_LINK" || { echo "::error::The MAC_SIGNING_P12 secret is missing"; exit 1; }
+          npm run dist -- -c.mac.identity="Sorta Release Signing" -c.forceCodeSigning=true
       - name: Check what people and the updater will get
         working-directory: mac/release
         run: |
           set -e
           want=$(node -p 'require("../package.json").version')
+          cert=$(node -p 'require("../package.json").sortaUpdates.certSha1')
+          echo "$cert" | grep -Eq '^[0-9A-F]{40}$' || { echo "::error::sortaUpdates.certSha1 isn't set"; exit 1; }
           for arch in arm64 x64; do
             dir=$(mktemp -d)
             ditto -x -k "Sorta-mac-$arch.zip" "$dir"          # the same unpacking the updater does
             app="$dir/Sorta.app"
             test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "app.sorta.mac"
             test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$want"
-            codesign --verify --deep --strict "$app"
+            # the same check the updater runs before it installs a version
+            codesign --verify --deep --strict "-R=identifier \"app.sorta.mac\" and certificate leaf = H\"$cert\"" "$app" \
+              || { echo "::error::$arch isn't signed with Sorta's release certificate"; exit 1; }
+            codesign -dvv "$app" 2>&1 | grep -E "^(Authority|Identifier|Runtime Version|Timestamp)" || true
             npx --no-install asar extract-file "$app/Contents/Resources/app.asar" build-config.json
             grep -q '"personal":false' build-config.json || { echo "::error::$arch build isn't the public one"; exit 1; }
             rm build-config.json
+            npx --no-install asar extract-file "$app/Contents/Resources/app.asar" package.json
+            grep -q "$cert" package.json || { echo "::error::$arch app doesn't pin the certificate for its updates"; exit 1; }
+            rm package.json
             npx --no-install @electron/fuses read --app "$app" > fuses.txt
             cat fuses.txt
             grep -q "RunAsNode is Disabled" fuses.txt || { echo "::error::RunAsNode is still on"; exit 1; }
             grep -q "OnlyLoadAppFromAsar is Enabled" fuses.txt || { echo "::error::OnlyLoadAppFromAsar is off"; exit 1; }
             rm fuses.txt
-            echo "Sorta-mac-$arch.zip: version $want, public, signed, fuses set"
+            echo "Sorta-mac-$arch.zip: version $want, public, signed with the release certificate, fuses set"
           done
       - name: Checksums
         working-directory: mac/release
