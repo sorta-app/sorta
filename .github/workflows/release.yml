@@ -26,7 +26,7 @@ jobs:
           cache: npm
           cache-dependency-path: mac/package-lock.json
       - name: Engine tests
-        run: node --test test/
+        run: node --test test/*.test.mjs
       - name: Install
         working-directory: mac
         run: npm ci

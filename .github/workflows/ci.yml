@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
       - name: Engine tests
-        run: node --test test/
+        run: node --test test/*.test.mjs
       - name: Build the pages
         run: node build.mjs
       - name: The pages' scripts parse

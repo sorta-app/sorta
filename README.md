@@ -40,7 +40,7 @@ Keys are encrypted with the macOS Keychain and stay on the Mac. Dictation uses G
 ## Building
 
 ```bash
-node --test test/          # engine tests
+node --test test/*.test.mjs # engine tests
 node build.mjs             # dist/sorta.html (the Claude artifact) and mac/app/index.html
 cd mac && npm ci
 npm start                  # run the Mac app from source
